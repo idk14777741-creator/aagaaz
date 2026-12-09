@@ -1,0 +1,579 @@
+{
+  "base": "http://127.0.0.1:3104",
+  "ranAt": "2026-12-06T04:11:07.390Z",
+  "node": "v20.18.1",
+  "total": 43,
+  "passed": 43,
+  "failed": 0,
+  "results": [
+    {
+      "id": "health",
+      "name": "GET /api/health returns 200 with an embedded Postgres driver",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "database": "embedded",
+          "time": "2026-12-06T04:11:05.279Z"
+        }
+      }
+    },
+    {
+      "id": "config-empty",
+      "name": "GET /api/config honest empty-roster state",
+      "status": "pass",
+      "detail": {
+        "roster": {
+          "configured": false,
+          "count": 0
+        },
+        "themes": [
+          "sakura",
+          "midnight"
+        ],
+        "cache": "no-store"
+      }
+    },
+    {
+      "id": "headers",
+      "name": "Security headers on the SPA document",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "contentType": "text/html; charset=UTF-8",
+        "csp": true,
+        "nosniff": "nosniff",
+        "frame": "DENY",
+        "permissions": "camera=(self), microphone=(), geolocation=()"
+      }
+    },
+    {
+      "id": "admin-unauth",
+      "name": "Unauthenticated admin routes return 401",
+      "status": "pass",
+      "detail": {
+        "stats": 401,
+        "me": 401,
+        "body": {
+          "error": {
+            "code": "unauthorized",
+            "message": "Sign in to the organizer console."
+          }
+        }
+      }
+    },
+    {
+      "id": "login-wrong",
+      "name": "Wrong organizer password is rejected",
+      "status": "pass",
+      "detail": {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "invalid_credentials",
+            "message": "That email and password do not match an organizer account."
+          }
+        }
+      }
+    },
+    {
+      "id": "login-origin",
+      "name": "Cross-origin admin mutation is rejected",
+      "status": "pass",
+      "detail": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "origin_rejected",
+            "message": "Request rejected."
+          }
+        }
+      }
+    },
+    {
+      "id": "login-ok",
+      "name": "Correct organizer credentials create a session cookie",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "role": "owner",
+        "cookieFlags": "aagaaz_session=<redacted>; Max-Age=43200; Path=/; HttpOnly; SameSite=Lax"
+      }
+    },
+    {
+      "id": "session",
+      "name": "Session identifies the organizer and reports email state",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "emailConfigured": false
+      }
+    },
+    {
+      "id": "roster-preview",
+      "name": "Roster CSV preview validates rows before writing",
+      "status": "pass",
+      "detail": {
+        "totals": {
+          "create": 6,
+          "update": 0,
+          "unchanged": 0,
+          "rejected": 1
+        },
+        "headers": [
+          "Full Name",
+          "Roll Number",
+          "Email"
+        ],
+        "problems": [
+          "Email address is not valid."
+        ]
+      }
+    },
+    {
+      "id": "roster-missing-header",
+      "name": "Roster CSV with no header is refused with a clear message",
+      "status": "pass",
+      "detail": {
+        "error": "Missing required column(s): Full Name, Roll Number, Email. Expected a header row like: Full Name, Roll Number, Email."
+      }
+    },
+    {
+      "id": "roster-import",
+      "name": "Roster import creates valid rows and reports rejects",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "created": 6,
+          "updated": 0,
+          "unchanged": 0,
+          "rejected": [
+            {
+              "line": 8,
+              "reason": "Email address is not valid."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "roster-reimport",
+      "name": "Re-importing the same roster is idempotent",
+      "status": "pass",
+      "detail": {
+        "body": {
+          "ok": true,
+          "created": 0,
+          "updated": 0,
+          "unchanged": 6,
+          "rejected": [
+            {
+              "line": 8,
+              "reason": "Email address is not valid."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "config-roster",
+      "name": "Config reflects the imported roster",
+      "status": "pass",
+      "detail": {
+        "configured": true,
+        "count": 6
+      }
+    },
+    {
+      "id": "reg-unknown-roll",
+      "name": "Unknown roll number is rejected (404 roll_not_found)",
+      "status": "pass",
+      "detail": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "roll_not_found",
+            "message": "That roll number is not on the official AAGAAZ list. Check it against your ID card.",
+            "field": "rollNumber"
+          }
+        }
+      }
+    },
+    {
+      "id": "reg-email-mismatch",
+      "name": "Wrong email for a known roll is rejected (403 email_mismatch)",
+      "status": "pass",
+      "detail": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "email_mismatch",
+            "message": "That roll number is registered with a different email address. Use the email the college has on file.",
+            "field": "email"
+          }
+        }
+      }
+    },
+    {
+      "id": "reg-invalid-input",
+      "name": "Invalid payload is refused with per-field messages (422)",
+      "status": "pass",
+      "detail": {
+        "status": 422,
+        "body": {
+          "error": {
+            "code": "invalid_input",
+            "message": "Enter your full name.",
+            "field": "fullName"
+          }
+        }
+      }
+    },
+    {
+      "id": "reg-sakura",
+      "name": "Sakura registration issues a token, code and disabled-email status",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "theme": "sakura",
+        "code": "AAG-9QVL-DXA8",
+        "email": {
+          "status": "disabled",
+          "configured": false
+        }
+      }
+    },
+    {
+      "id": "reg-duplicate",
+      "name": "Registering twice returns the same pass, not a second one",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "sameToken": true
+      }
+    },
+    {
+      "id": "reg-midnight",
+      "name": "Midnight Run registration preserves its theme",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "theme": "midnight",
+        "code": "AAG-Y7FP-DTYW"
+      }
+    },
+    {
+      "id": "reg-race",
+      "name": "Two concurrent registrations resolve to one pass",
+      "status": "pass",
+      "detail": {
+        "statuses": [
+          200,
+          200
+        ],
+        "sameToken": true,
+        "already": [
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "id": "reg-long-name",
+      "name": "Registration accepts a long roster name (invitation fit case)",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "name": "Siddharth Venkatanarayanan Krishnamurthy"
+      }
+    },
+    {
+      "id": "reg-rohan",
+      "name": "Fifth registration for the gate checks",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "code": "AAG-ZEHW-DJXZ"
+      }
+    },
+    {
+      "id": "ticket-public",
+      "name": "Public ticket view shows name/world but no email or roll number",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "keys": [
+          "ok",
+          "state",
+          "code",
+          "name",
+          "theme",
+          "registeredAt",
+          "checkedInAt",
+          "checkedInBy",
+          "issued"
+        ],
+        "state": "valid"
+      }
+    },
+    {
+      "id": "ticket-invalid",
+      "name": "Random token returns 404 without leaking data",
+      "status": "pass",
+      "detail": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "invalid_ticket",
+            "message": "That pass does not exist."
+          }
+        }
+      }
+    },
+    {
+      "id": "recover-pass",
+      "name": "Recovery by roll + email returns the existing pass",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "sameToken": true
+      }
+    },
+    {
+      "id": "recover-not-registered",
+      "name": "Registered-roster student who has not signed up gets not_registered",
+      "status": "pass",
+      "detail": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "not_registered",
+            "message": "You have not registered yet. Choose your world to begin.",
+            "field": "rollNumber"
+          }
+        }
+      }
+    },
+    {
+      "id": "recover-mismatch",
+      "name": "Recovery with the wrong email is refused",
+      "status": "pass",
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "id": "attendee-list",
+      "name": "Attendee list contains the five registrations",
+      "status": "pass",
+      "detail": {
+        "total": 5
+      }
+    },
+    {
+      "id": "attendee-search",
+      "name": "Search matches a name case-insensitively",
+      "status": "pass",
+      "detail": {
+        "total": 1,
+        "name": "Isha Kulkarni"
+      }
+    },
+    {
+      "id": "attendee-filter",
+      "name": "World and status filters narrow the list",
+      "status": "pass",
+      "detail": {
+        "sakura": 2,
+        "pending": 5
+      }
+    },
+    {
+      "id": "attendee-detail",
+      "name": "Attendee detail returns one registration",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "roll": "2026CS005",
+        "emailStatus": "disabled"
+      }
+    },
+    {
+      "id": "verify-valid",
+      "name": "Ticket verification by pass link reports a valid pass",
+      "status": "pass",
+      "detail": {
+        "state": "valid",
+        "message": "Valid pass. Ready to check in."
+      }
+    },
+    {
+      "id": "checkin-printed-code",
+      "name": "Check-in by printed pass code records entry",
+      "status": "pass",
+      "detail": {
+        "outcome": "new",
+        "state": "checked_in",
+        "by": "owner@aagaaz.test"
+      }
+    },
+    {
+      "id": "checkin-duplicate",
+      "name": "Scanning the same pass again is a duplicate, not a second entry",
+      "status": "pass",
+      "detail": {
+        "outcome": "duplicate",
+        "message": "This pass has already been used at the gate."
+      }
+    },
+    {
+      "id": "checkin-invalid",
+      "name": "Made-up code is reported invalid",
+      "status": "pass",
+      "detail": {
+        "outcome": "invalid"
+      }
+    },
+    {
+      "id": "checkin-manual",
+      "name": "Manual check-in from the attendee record records entry once",
+      "status": "pass",
+      "detail": {
+        "first": "new",
+        "second": "duplicate",
+        "method": "manual"
+      }
+    },
+    {
+      "id": "ticket-after-checkin",
+      "name": "Public ticket reflects the check-in",
+      "status": "pass",
+      "detail": {
+        "state": "checked_in",
+        "by": "owner@aagaaz.test"
+      }
+    },
+    {
+      "id": "stats",
+      "name": "Dashboard stats match the rows actually created",
+      "status": "pass",
+      "detail": {
+        "roster": 6,
+        "registrations": 5,
+        "checkedIn": 2,
+        "pending": 3,
+        "notRegistered": 1,
+        "attendanceRate": 40,
+        "byTheme": {
+          "sakura": 2,
+          "midnight": 3
+        },
+        "email": {
+          "pending": 0,
+          "sent": 0,
+          "failed": 0,
+          "disabled": 5
+        },
+        "recent": [
+          {
+            "name": "Rohan Patil",
+            "theme": "midnight",
+            "registeredAt": "2026-12-06T04:11:06.469Z"
+          },
+          {
+            "name": "Siddharth Venkatanarayanan Krishnamurthy",
+            "theme": "sakura",
+            "registeredAt": "2026-12-06T04:11:06.425Z"
+          },
+          {
+            "name": "Ananya Iyer",
+            "theme": "midnight",
+            "registeredAt": "2026-12-06T04:11:06.365Z"
+          },
+          {
+            "name": "Isha Kulkarni",
+            "theme": "midnight",
+            "registeredAt": "2026-12-06T04:11:06.319Z"
+          },
+          {
+            "name": "Aarav Deshmukh",
+            "theme": "sakura",
+            "registeredAt": "2026-12-06T04:11:06.210Z"
+          }
+        ],
+        "generatedAt": "2026-12-06T04:11:07.231Z"
+      }
+    },
+    {
+      "id": "filter-checked",
+      "name": "Checked-in filter returns exactly the two entries",
+      "status": "pass",
+      "detail": {
+        "total": 2
+      }
+    },
+    {
+      "id": "export-csv",
+      "name": "CSV export is UTF-8 BOM, uppercase rolls, ISO timestamps",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "bom": true,
+        "disposition": "attachment; filename=\"aagaaz-attendees-2026-12-06.csv\"",
+        "lines": 5
+      }
+    },
+    {
+      "id": "spa-deep-link",
+      "name": "Deep links to a pass serve the SPA shell",
+      "status": "pass",
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "api-404",
+      "name": "Unknown API route returns JSON 404, not the SPA",
+      "status": "pass",
+      "detail": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "not_found",
+            "message": "No such endpoint."
+          }
+        }
+      }
+    },
+    {
+      "id": "rate-limit",
+      "name": "Registration is throttled per IP",
+      "status": "pass",
+      "detail": {
+        "statuses": [
+          404,
+          404,
+          429,
+          429,
+          429,
+          429,
+          429,
+          429,
+          429,
+          429,
+          429,
+          429,
+          429,
+          429,
+          429
+        ]
+      }
+    }
+  ],
+  "state": {
+    "note": "Throwaway instance and synthetic roster; session/ticket tokens omitted from the published evidence."
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "ranAt": "2026-12-06T04:01:46.535Z",
+  "total": 8,
+  "failed": 3,
+  "results": [
+    {
+      "id": "gateway",
+      "name": "Gateway renders AAGAAZ, date, venue, dress code",
+      "status": "pass",
+      "detail": {
+        "title": "AAGAAZ",
+        "meta": "DATE 14 DECEMBER 2026 VENUE ENGINEERING SEMINAR HALL Sapkal Knowledge Hub, Nashik DRESS CODE Girls — Western · Boys — Blazer"
+      }
+    },
+    {
+      "id": "crossing",
+      "name": "The crossing renders and responds to the pointer",
+      "status": "fail",
+      "detail": {
+        "crashed": "TimeoutError: locator.evaluate: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Choose your direction/ })\n"
+      }
+    },
+    {
+      "id": "mobile-deck",
+      "name": "Phone deck shows one world at a time, without horizontal page overflow",
+      "status": "pass",
+      "detail": {
+        "slides": 2,
+        "docWidth": 390,
+        "innerWidth": 390,
+        "slideWidth": 390,
+        "count": "01 / 02",
+        "afterSwipe": {
+          "left": 390,
+          "count": "02 / 02"
+        },
+        "swipeMethod": "mouse-wheel"
+      }
+    },
+    {
+      "id": "mobile-registration",
+      "name": "Mobile selection reaches the registration scene",
+      "status": "pass",
+      "detail": {
+        "world": "sakura"
+      }
+    },
+    {
+      "id": "ui-registration",
+      "name": "Registration submitted through the real form issues a pass",
+      "status": "pass",
+      "detail": {
+        "navigated": true,
+        "name": "Meera Joshi",
+        "world": "sakura"
+      }
+    },
+    {
+      "id": "organiser-dashboard",
+      "name": "Organiser dashboard renders live SQL statistics",
+      "status": "pass",
+      "detail": [
+        "Roster60 not registered",
+        "Registrations6One pass per student",
+        "Checked in233.3% of registered",
+        "Pending4Still to arrive"
+      ]
+    },
+    {
+      "id": "keyboard",
+      "name": "Keyboard focus is visible and Enter selects a world",
+      "status": "fail",
+      "detail": {
+        "crashed": "TimeoutError: locator.evaluate: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Choose your direction/ })\n"
+      }
+    },
+    {
+      "id": "reduced-motion",
+      "name": "Reduced motion skips transitions and lands immediately",
+      "status": "fail",
+      "detail": {
+        "msToIdentity": 12286
+      }
+    }
+  ],
+  "consoleMessages": []
+}

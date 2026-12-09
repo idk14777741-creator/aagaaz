@@ -1,0 +1,183 @@
+{
+  "checks": [
+    {
+      "name": "seam clamped left ≥ 46%",
+      "ok": true,
+      "detail": {
+        "cut": "46.0126%",
+        "gate": "matrix(0.999877, -0.015655, 0.015655, 0.999877, -264.866, 0)"
+      }
+    },
+    {
+      "name": "seam clamped right ≤ 54%",
+      "ok": true,
+      "detail": {
+        "cut": "53.9874%",
+        "gate": "matrix(0.999877, 0.015655, -0.015655, 0.999877, -236.946, 0)"
+      }
+    },
+    {
+      "name": "gate travel stays within 2 × 14px",
+      "ok": true,
+      "detail": {
+        "left": 264.866,
+        "right": 236.946,
+        "travel": 27.919999999999987
+      }
+    },
+    {
+      "name": "dead zone holds the centre",
+      "ok": true,
+      "detail": "50.0000%"
+    },
+    {
+      "name": "pointer leave resets to centre",
+      "ok": true,
+      "detail": "50.0000%"
+    },
+    {
+      "name": "selection reaches identity",
+      "ok": true,
+      "detail": "http://127.0.0.1:3105/?step=identity&world=sakura"
+    },
+    {
+      "name": "sakura artwork QR decodes to the pass URL",
+      "ok": true,
+      "detail": {
+        "text": "http://127.0.0.1:3105/t/W7fPwongaIpE9Wi83agVla2u8vagfIyq3YbCPxs3ecQ",
+        "width": 413,
+        "canvas": {
+          "w": 1728,
+          "h": 2445
+        }
+      }
+    },
+    {
+      "name": "midnight artwork QR decodes to the pass URL",
+      "ok": true,
+      "detail": {
+        "text": "http://127.0.0.1:3105/t/8l-zZBtkt6lSAIDXj-koTvjIXH6J8LYiEXyxn4V8QXI",
+        "width": 394,
+        "canvas": {
+          "w": 1728,
+          "h": 2445
+        }
+      }
+    },
+    {
+      "name": "sakura artwork aspect ratio is A-series",
+      "ok": true,
+      "detail": {
+        "x": 168,
+        "y": 108,
+        "width": 508.609375,
+        "height": 719.640625
+      }
+    },
+    {
+      "name": "command centre renders KPIs from real records",
+      "ok": true,
+      "detail": [
+        "32",
+        "0",
+        "32",
+        "0%"
+      ]
+    },
+    {
+      "name": "owner sees the Organisers tab",
+      "ok": true
+    },
+    {
+      "name": "organisers page lists the signed-in owner",
+      "ok": true
+    },
+    {
+      "name": "owner cannot deactivate their own account",
+      "ok": true
+    },
+    {
+      "name": "creating a staff account adds it to the list",
+      "ok": true
+    },
+    {
+      "name": "staff account shows as deactivated",
+      "ok": true
+    },
+    {
+      "name": "staff account can be reactivated",
+      "ok": true
+    },
+    {
+      "name": "password reset is reported and no password is shown",
+      "ok": true
+    },
+    {
+      "name": "staff does not see the Organisers tab",
+      "ok": true
+    },
+    {
+      "name": "email test form is present",
+      "ok": true
+    },
+    {
+      "name": "test email is disabled while email is not configured",
+      "ok": true
+    },
+    {
+      "name": "console shows the real email configuration status",
+      "ok": true
+    },
+    {
+      "name": "attendees page paginates the full dataset",
+      "ok": true,
+      "detail": {
+        "pager": "25 of 32 shown← Previous1 / 2Next →",
+        "rows": 25
+      }
+    },
+    {
+      "name": "phone has no horizontal overflow",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "off-screen slide controls are not focusable",
+      "ok": true,
+      "detail": {
+        "overflow": 0,
+        "slides": 2,
+        "focusableOffscreen": 0,
+        "indicator": "01 / 02"
+      }
+    },
+    {
+      "name": "switch control moves to the second world",
+      "ok": true,
+      "detail": {
+        "indicator": "02 / 02",
+        "scroll": 390
+      }
+    },
+    {
+      "name": "mobile selection reaches identity",
+      "ok": true,
+      "detail": "http://127.0.0.1:3105/?step=identity&world=midnight"
+    },
+    {
+      "name": "landscape phone has no horizontal overflow",
+      "ok": true,
+      "detail": {
+        "overflow": 0
+      }
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "console": [],
+  "target": "http://127.0.0.1:3105",
+  "producedAt": "2026-12-08T23:09:05.745Z"
+}

@@ -1,0 +1,19 @@
+{
+  "keyboard": {
+    "before": {
+      "active": "sakura",
+      "outline": "rgb(192, 80, 63) solid 2px",
+      "label": "First light — SAKURA, KYOTO. Where the morning begins. Enter this path."
+    },
+    "appeared": true,
+    "clicks": [
+      "click"
+    ],
+    "url": "http://127.0.0.1:3103/"
+  },
+  "reducedMotion": {
+    "media": true,
+    "appeared": true,
+    "ms": 4214
+  }
+}

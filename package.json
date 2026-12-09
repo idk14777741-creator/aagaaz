@@ -1,0 +1,52 @@
+{
+  "name": "aagaaz",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AAGAAZ 2K26 — The Beginning. A cinematic invitation and ticketing platform for the first-year welcome party.",
+  "engines": {
+    "node": ">=20.10.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "dev:server": "node --import tsx --watch server/index.ts",
+    "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit && vite build && node scripts/build-server.mjs",
+    "start": "node dist-server/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "db:migrate": "node --import tsx server/migrate-cli.ts",
+    "organizer:add": "node --import tsx server/organizer-cli.ts",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.ts",
+    "test:load": "node tests/load.mjs",
+    "test:ui": "node tests/ui.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@hono/node-server": "^1.13.7",
+    "dotenv": "^16.4.5",
+    "gsap": "^3.12.5",
+    "hono": "^4.6.14",
+    "html5-qrcode": "^2.3.8",
+    "jspdf": "^2.5.2",
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "@types/pg": "^8.11.10",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^18.3.17",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.24.2",
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.65.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11"
+  }
+}

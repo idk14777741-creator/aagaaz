@@ -1,0 +1,81 @@
+{
+  "base": "http://127.0.0.1:3199",
+  "levels": [
+    {
+      "simultaneous": 10,
+      "successful": 10,
+      "failed": 0,
+      "uniqueTickets": 10,
+      "duplicateTickets": 0,
+      "recordsCreated": 10,
+      "avgMs": 84,
+      "p95Ms": 135,
+      "maxMs": 135,
+      "errorRate": 0
+    },
+    {
+      "simultaneous": 25,
+      "successful": 25,
+      "failed": 0,
+      "uniqueTickets": 25,
+      "duplicateTickets": 0,
+      "recordsCreated": 25,
+      "avgMs": 122,
+      "p95Ms": 212,
+      "maxMs": 218,
+      "errorRate": 0
+    },
+    {
+      "simultaneous": 50,
+      "successful": 50,
+      "failed": 0,
+      "uniqueTickets": 50,
+      "duplicateTickets": 0,
+      "recordsCreated": 50,
+      "avgMs": 194,
+      "p95Ms": 354,
+      "maxMs": 369,
+      "errorRate": 0
+    },
+    {
+      "simultaneous": 100,
+      "successful": 100,
+      "failed": 0,
+      "uniqueTickets": 100,
+      "duplicateTickets": 0,
+      "recordsCreated": 100,
+      "avgMs": 352,
+      "p95Ms": 636,
+      "maxMs": 661,
+      "errorRate": 0
+    }
+  ],
+  "checkInBurst": {
+    "simultaneousScans": 20,
+    "admitted": 1,
+    "duplicate": 19,
+    "avgMs": 71,
+    "p95Ms": 131,
+    "totalMs": 132
+  },
+  "database": "embedded PGlite (single connection)",
+  "emailQueue": {
+    "pending": 186,
+    "processing": 0,
+    "sent": 0,
+    "failed": 0,
+    "retryable": 186,
+    "oldestPendingAt": "2026-12-07T22:58:37.295Z"
+  },
+  "serverLogTail": [
+    "[aagaaz] database      embedded:aagaaz-load-kVrTbK (non-durable)",
+    "[aagaaz] registrations 0",
+    "[aagaaz] organizers    1 accounts",
+    "[aagaaz] registration  open",
+    "[aagaaz] email         not configured — passes are still issued",
+    "[aagaaz] email queue   0 pending",
+    "[aagaaz] Using the embedded development database at /var/folders/mm/jzk6fvqs4ynfv757t9_2hdxr0000gn/T/aagaaz-load-kVrTbK. Set DATABASE_URL for a durable Postgres/Supabase database before the event.",
+    "[aagaaz] listening on http://127.0.0.1:3199"
+  ],
+  "producedAt": "2026-12-07T22:58:38.903Z"
+}
