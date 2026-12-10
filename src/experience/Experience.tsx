@@ -343,8 +343,8 @@ function Identity({
             <div className="notice notice--warn">
               <div>
                 <span className="notice__title">Registration paused</span>
-                The organisers have paused new registrations. Existing passes can still be
-                opened with “Find my invitation”.
+                The organisers have paused new registrations. Existing passes still open from
+                the link they were issued on.
               </div>
             </div>
           )}
