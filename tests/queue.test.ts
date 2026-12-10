@@ -12,6 +12,7 @@ const { getDb, closeDb } = await import('../server/db');
 const { applyMigrations } = await import('../server/migrate');
 const { processQueueOnce, resetJobForResend } = await import('../server/lib/queue');
 const { hashPassword } = await import('../server/lib/password');
+const { hashToken } = await import('../server/lib/tokens');
 
 const app = createApp();
 const call = makeClient(app);
@@ -55,34 +56,47 @@ after(async () => {
   cleanup(tempDir);
 });
 
-async function register(name: string): Promise<{ token: string; email: string }> {
+/**
+ * Registration no longer collects or queues an email. These tests keep the
+ * queue machinery honest by attaching a job to a manually created record, the
+ * way an operator would for a legacy pass.
+ */
+async function register(name: string, queue = true): Promise<{ token: string; email: string }> {
   const email = `${unique(name.toLowerCase().replace(/\s+/g, '-'))}@example.com`;
   const response = await call<Record<string, any>>('/api/register', {
-    json: { fullName: name, email, theme: 'sakura', idempotencyKey: unique('k') },
+    json: { fullName: name, theme: 'sakura', idempotencyKey: unique('k') },
   });
   assert.equal(response.status, 200, JSON.stringify(response.body));
-  return { token: response.body.ticket.token, email };
+  const token: string = response.body.ticket.token;
+  if (queue) {
+    await db.query(
+      `insert into email_jobs (registration_id, recipient, status, next_attempt_at, last_reason)
+       select t.registration_id, $1, 'pending', now(), 'registration'
+         from tickets t where t.token_hash = $2`,
+      [email, hashToken(token)],
+    );
+  }
+  return { token, email };
 }
 
-test('registration writes exactly one job and one ticket', async () => {
-  const person = await register('Queued Person');
+test('registration writes one ticket and no email job', async () => {
+  const person = await register('Queued Person', false);
   const jobs = await db.query<{ status: string; recipient: string; registration_id: string }>(
     'select status, recipient, registration_id from email_jobs where recipient = $1',
     [person.email],
   );
-  assert.equal(jobs.rows.length, 1);
-  assert.equal(jobs.rows[0].status, 'pending');
+  assert.equal(jobs.rows.length, 0);
+  assert.ok(person.token);
 
   const tickets = await db.query<{ count: number }>(
-    `select count(*)::int as count from tickets t
-       join registrations r on r.id = t.registration_id
-      where r.email_normalized = $1`,
-    [person.email],
+    'select count(*)::int as count from tickets where token_hash = $1',
+    [hashToken(person.token)],
   );
   assert.equal(tickets.rows[0].count, 1);
 });
 
 test('a successful send updates the job and the registration', async () => {
+  await register('Sent Person');
   mode = 'ok';
   const outcome = await processQueueOnce(db, 'test-worker');
   assert.ok(outcome.sent >= 1);
@@ -124,10 +138,8 @@ test('failure retries with backoff and exhausts without minting a ticket', async
   assert.equal(exhausted.rows[0].attempts, 5);
 
   const tickets = await db.query<{ count: number }>(
-    `select count(*)::int as count from tickets t
-       join registrations r on r.id = t.registration_id
-      where r.email_normalized = $1`,
-    [person.email],
+    'select count(*)::int as count from tickets where token_hash = $1',
+    [hashToken(person.token)],
   );
   assert.equal(tickets.rows[0].count, 1);
 });
@@ -135,7 +147,7 @@ test('failure retries with backoff and exhausts without minting a ticket', async
 test('a resend reuses the job and never creates a second ticket', async () => {
   const person = await register('Resend Person');
   const registration = await db.query<{ id: string }>(
-    'select id from registrations where email_normalized = $1',
+    'select registration_id as id from email_jobs where recipient = $1',
     [person.email],
   );
   const id = registration.rows[0].id;
@@ -235,23 +247,4 @@ test('an owner can send a real test message and see the provider result', async 
   );
   assert.ok(activity.rows.some((row) => row.kind === 'email.test_accepted'));
   assert.ok(activity.rows.some((row) => row.kind === 'email.test_failed'));
-});
-
-test('recovery queues the existing pass, not a new one', async () => {
-  const person = await register('Recovery Person');
-  const before = await db.query<{ count: number }>(
-    `select count(*)::int as count from tickets t
-       join registrations r on r.id = t.registration_id
-      where r.email_normalized = $1`,
-    [person.email],
-  );
-  const response = await call<Record<string, any>>('/api/recovery', { json: { email: person.email } });
-  assert.equal(response.status, 200);
-  const after = await db.query<{ count: number }>(
-    `select count(*)::int as count from tickets t
-       join registrations r on r.id = t.registration_id
-      where r.email_normalized = $1`,
-    [person.email],
-  );
-  assert.equal(before.rows[0].count, after.rows[0].count);
 });

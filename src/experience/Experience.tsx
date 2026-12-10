@@ -11,7 +11,6 @@ import { Atmosphere } from '../components/Atmosphere';
 import { SceneChrome } from '../components/Chrome';
 import { Portal } from './Portal';
 import { Crossing } from './Crossing';
-import { InvitationLookup } from './InvitationLookup';
 
 type Stage = 'gateway' | 'crossing' | 'identity';
 
@@ -57,7 +56,6 @@ export function Experience() {
   const [portalOpen, setPortalOpen] = useState(viaPoster);
   const [stage, setStage] = useState<Stage>(initial.stage);
   const [theme, setTheme] = useState<ThemeId | null>(initial.theme);
-  const [lookupOpen, setLookupOpen] = useState(false);
   const themeRef = useRef<ThemeId | null>(initial.theme);
   themeRef.current = theme;
 
@@ -91,27 +89,14 @@ export function Experience() {
     [go],
   );
 
-  const openRegistration = useCallback(() => {
-    go('crossing', null);
-  }, [go]);
-
   return (
     <div className="experience" data-world={theme ?? 'gateway'}>
       {portalOpen && <Portal onDone={() => setPortalOpen(false)} />}
 
-      {stage === 'gateway' && (
-        <Gateway
-          onEnter={() => go('crossing', null)}
-          onFind={() => setLookupOpen(true)}
-        />
-      )}
+      {stage === 'gateway' && <Gateway onEnter={() => go('crossing', null)} />}
 
       {stage === 'crossing' && (
-        <Crossing
-          onSelect={chooseWorld}
-          onFind={() => setLookupOpen(true)}
-          onBack={() => go('gateway', null)}
-        />
+        <Crossing onSelect={chooseWorld} onBack={() => go('gateway', null)} />
       )}
 
       {stage === 'identity' && theme && (
@@ -119,7 +104,6 @@ export function Experience() {
           key={theme}
           theme={theme}
           onChangeWorld={() => go('crossing', null)}
-          onFind={() => setLookupOpen(true)}
           onIssued={(result) => {
             if (result.ticket) {
               navigate(`/t/${result.ticket.token}?reveal=1`);
@@ -127,26 +111,20 @@ export function Experience() {
           }}
         />
       )}
-
-      <InvitationLookup
-        open={lookupOpen}
-        onClose={() => setLookupOpen(false)}
-        onRegister={openRegistration}
-      />
     </div>
   );
 }
 
 /* ── SCENE B · The gateway ─────────────────────────────────── */
 
-function Gateway({ onEnter, onFind }: { onEnter: () => void; onFind: () => void }) {
+function Gateway({ onEnter }: { onEnter: () => void }) {
   return (
     <section className="act gateway" aria-labelledby="gateway-title">
       <div className="gateway__media">
         <img src="/art/torii.jpg" alt="" width={1392} height={752} decoding="async" />
       </div>
       <div className="gateway__scrim" aria-hidden="true" />
-      <SceneChrome onFind={onFind} />
+      <SceneChrome />
       <div className="gateway__vertical" aria-hidden="true">
         <span>{EVENT.jp}</span>
       </div>
@@ -229,22 +207,18 @@ function newIdempotencyKey(): string {
 function Identity({
   theme,
   onChangeWorld,
-  onFind,
   onIssued,
 }: {
   theme: ThemeId;
   onChangeWorld: () => void;
-  onFind: () => void;
   onIssued: (result: RegistrationResult) => void;
 }) {
   const config = useConfig();
   const world = THEMES[theme];
   const reduced = useReducedMotion();
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [deliveryNote, setDeliveryNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const artRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -295,12 +269,8 @@ function Identity({
     event.preventDefault();
     if (submitting.current) return;
     setFormError(null);
-    setDeliveryNote(null);
     const next: Record<string, string> = {};
     if (fullName.trim().length < 2) next.fullName = 'Enter your full name.';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
-      next.email = 'Enter an email address you can open.';
-    }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -309,15 +279,12 @@ function Identity({
     try {
       const result = await api<RegistrationResult>('/api/register', {
         method: 'POST',
-        json: { fullName, email, theme, idempotencyKey: keyRef.current },
+        json: { fullName, theme, idempotencyKey: keyRef.current },
       });
       if (result.ticket) {
         onIssued(result);
       } else {
-        setDeliveryNote(
-          result.message ??
-            'Your pass already exists. We have queued it to your email — check your inbox in a few minutes.',
-        );
+        setFormError(result.message ?? 'Reload the page and try again.');
       }
     } catch (caught) {
       if (caught instanceof ApiError && caught.field) {
@@ -334,7 +301,7 @@ function Identity({
 
   return (
     <section className="act identity" data-world={theme} aria-labelledby="identity-title">
-      <SceneChrome onFind={onFind} />
+      <SceneChrome />
 
       <div className="identity__art" ref={artRef}>
         <img src={world.art.wide} alt="" decoding="async" />
@@ -355,8 +322,8 @@ function Identity({
         <div className="identity__head">
           <h2 id="identity-title">Tell us who you are.</h2>
           <p>
-            Two details, and your invitation is drawn: your name as it should appear, and the
-            email it should reach. No roll number, no waiting for approval.
+            One detail, and your invitation is drawn: your name as it should appear. No roll
+            number, no email, no waiting for approval.
           </p>
         </div>
 
@@ -370,18 +337,6 @@ function Identity({
             maxLength={80}
             error={errors.fullName}
             hint="As it should appear on your invitation."
-          />
-          <Field
-            label="Email"
-            name="email"
-            type="email"
-            inputMode="email"
-            value={email}
-            onChange={setEmail}
-            autoComplete="email"
-            maxLength={160}
-            error={errors.email}
-            hint="Where your pass is delivered. It does not need to be a college address."
           />
 
           {!open && (
@@ -401,20 +356,6 @@ function Identity({
               </div>
             </div>
           )}
-          {deliveryNote && (
-            <div className="notice" role="status">
-              <div>
-                <span className="notice__title">Already registered</span>
-                {deliveryNote}
-                <div style={{ marginTop: 10 }}>
-                  <button type="button" className="link" onClick={onFind}>
-                    Open an existing pass →
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
           <div className="form__actions">
             <button type="submit" className="btn btn--solid" disabled={busy || !open}>
               {busy ? <span className="spinner" /> : <span className="btn__arrow">→</span>}
@@ -426,8 +367,8 @@ function Identity({
           </div>
 
           <p className="form__legal">
-            Your name and email are used only to draw and deliver one pass. Your invitation is
-            shown immediately and stays downloadable whether or not the email arrives.{' '}
+            Your name is used only to draw one pass. Your invitation is shown immediately and
+            stays downloadable from this device.{' '}
             {EVENT.dressCode.map((item) => `${item.label} — ${item.value}`).join(' · ')}.
           </p>
         </form>
@@ -435,9 +376,6 @@ function Identity({
         <div className="identity__foot">
           <button type="button" className="link" onClick={onChangeWorld}>
             ← Change world
-          </button>
-          <button type="button" className="link" onClick={onFind}>
-            Already have a pass? Find it
           </button>
         </div>
       </div>

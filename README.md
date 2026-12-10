@@ -17,10 +17,10 @@ Start time: **10:30 AM**. No end time is printed, because none is confirmed.
 | Area | Behaviour |
 | --- | --- |
 | **Entry** | QR portal → Gateway → The Crossing → Identity → personal pass. Both worlds, Sakura/Kyoto and Midnight Run/Tokyo, meet at the torii seam. |
-| **Registration** | Exactly **full name + email address** + the world chosen at the crossing. No roll number, no roster, no OTP, no email verification. |
-| **Pass** | Issued immediately, downloadable without the email provider, and independently recoverable by email. |
+| **Registration** | Exactly **full name** + the world chosen at the crossing. No email address, no roll number, no roster, no OTP. |
+| **Pass** | Issued immediately and downloadable on the spot. No email is collected or sent. |
 | **Capacity** | **No application-level registration cap.** The 85-person estimate survives only as an editable *planning target* on the dashboard. Organisers can pause and resume registration. |
-| **Email** | A durable database queue with retries, backoff, stale-job recovery and delivery status. Registration never waits for the provider. |
+| **Email** | Not used for invitations. The organiser console can still send a test message when Resend is configured. |
 | **Invitations** | Two art-directed posters (Sakura, Midnight Run), personalised, with a high-contrast QR and pass code; PNG, print PDF and a share JPEG. |
 | **Door** | Atomic check-in across any number of organiser devices: exactly one `new`, every other device gets `already checked in`. Corrections are audited, never destructive. |
 | **Console** | Countdown, real totals, registration trend, world split, attendance, email health, activity feed, server-side attendee search/pagination, streamed CSV. Owners also manage individual organiser accounts. |
@@ -38,7 +38,7 @@ about untested infrastructure.
 | `npm run typecheck` | Pass (client + server TypeScript) |
 | `npm run build` | Pass (Vite client + bundled `dist-server/server.js`) |
 | `npm test` | **47 tests pass** — API, organiser accounts, email queue and webhook, migration back-fill, QR decoding |
-| `npm run test:ui` | **28/28 browser checks pass** in Chrome 158 at 1440×900, 390×844 and 844×390 |
+| `npm run test:ui` | **31/31 browser checks pass** in Chrome 158 at 1440×900, 390×844 and 844×390 |
 | Invitation QR | Decoded from the *rendered artwork* for both worlds to the exact `/t/<token>` URL |
 | Load test | 10 / 25 / 50 / 100 simultaneous registrations: 185/185 tickets, **0 duplicates, 0 errors**; 20 simultaneous scans of one pass → **1 admitted, 19 duplicates** |
 | Exported invitation QR | The downloaded **PNG and PDF** were both decoded back to the exact `/t/<token>` URL |

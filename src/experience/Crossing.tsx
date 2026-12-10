@@ -73,11 +73,10 @@ function Torii() {
 
 interface CrossingProps {
   onSelect: (theme: ThemeId) => void;
-  onFind: () => void;
   onBack: () => void;
 }
 
-export function Crossing({ onSelect, onFind, onBack }: CrossingProps) {
+export function Crossing({ onSelect, onBack }: CrossingProps) {
   const config = useConfig();
   const desktop = useDesktop();
   const reduced = useReducedMotion();
@@ -86,7 +85,7 @@ export function Crossing({ onSelect, onFind, onBack }: CrossingProps) {
   if (available.length === 0) {
     return (
       <section className="crossing crossing--closed" aria-labelledby="crossing-title">
-        <SceneChrome onFind={onFind} />
+        <SceneChrome />
         <div className="crossing__shut">
           <span className="kicker">Scene 02 — The crossing</span>
           <h1 id="crossing-title">Both paths are closed.</h1>
@@ -105,11 +104,11 @@ export function Crossing({ onSelect, onFind, onBack }: CrossingProps) {
   // A single open world (or a phone) uses one environment at a time.
   if (!desktop || available.length < 2) {
     return (
-      <Deck items={available} onSelect={onSelect} onFind={onFind} reduced={reduced} wide={desktop} />
+      <Deck items={available} onSelect={onSelect} reduced={reduced} wide={desktop} />
     );
   }
 
-  return <Split items={available} onSelect={onSelect} onFind={onFind} onBack={onBack} reduced={reduced} />;
+  return <Split items={available} onSelect={onSelect} onBack={onBack} reduced={reduced} />;
 }
 
 /* ── Wide screens · two worlds, one seam ────────────────────── */
@@ -117,13 +116,11 @@ export function Crossing({ onSelect, onFind, onBack }: CrossingProps) {
 function Split({
   items,
   onSelect,
-  onFind,
   onBack,
   reduced,
 }: {
   items: ThemeId[];
   onSelect: (theme: ThemeId) => void;
-  onFind: () => void;
   onBack: () => void;
   reduced: boolean;
 }) {
@@ -376,7 +373,7 @@ function Split({
       <div className="crossing__top" aria-hidden="true" />
       <div className="crossing__floor" aria-hidden="true" />
 
-      <SceneChrome onFind={onFind} />
+      <SceneChrome />
 
       {items.map((id) => {
         const world = THEMES[id];
@@ -431,13 +428,11 @@ function Split({
 function Deck({
   items,
   onSelect,
-  onFind,
   reduced,
   wide,
 }: {
   items: ThemeId[];
   onSelect: (theme: ThemeId) => void;
-  onFind: () => void;
   reduced: boolean;
   wide: boolean;
 }) {
@@ -620,7 +615,7 @@ function Deck({
 
       <div className="deck__top" aria-hidden="true" />
 
-      <SceneChrome onFind={onFind} />
+      <SceneChrome />
 
       <div className="deck__hud">
         <span className="deck__count" aria-hidden="true">

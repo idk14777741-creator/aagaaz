@@ -89,7 +89,6 @@ async function register(index, tag) {
     headers: { 'content-type': 'application/json', origin: BASE },
     body: JSON.stringify({
       fullName: `Load ${tag} ${index}`,
-      email: `load-${tag}-${index}@example.com`,
       theme: index % 2 ? 'midnight' : 'sakura',
       idempotencyKey: `load-${tag}-${index}-${Math.random().toString(36).slice(2)}`,
     }),

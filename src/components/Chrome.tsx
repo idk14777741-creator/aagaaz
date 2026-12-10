@@ -3,9 +3,9 @@ import { EVENT } from '../../shared/event-config';
 
 /**
  * The standing header for every act of the experience: the mark, the date of
- * the evening, and the two quiet ways out (find a pass, organisers).
+ * the evening, and the quiet way out to the organiser console.
  */
-export function SceneChrome({ onFind }: { onFind: () => void }) {
+export function SceneChrome() {
   return (
     <header className="chrome">
       <Link className="chrome__mark" to="/" aria-label="AAGAAZ home">
@@ -15,9 +15,6 @@ export function SceneChrome({ onFind }: { onFind: () => void }) {
         <span className="chrome__date" aria-hidden="true">
           {EVENT.dateShort}
         </span>
-        <button type="button" className="chrome__link" onClick={onFind}>
-          Find my invitation
-        </button>
         <Link className="chrome__link" to="/admin">
           Organisers
         </Link>

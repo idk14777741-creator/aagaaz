@@ -24,9 +24,9 @@ import {
   extractToken,
   hashToken,
 } from './lib/tokens';
-import { normalizeEmail, normalizeName, normalizeNameKey, toDisplayName } from './lib/normalize';
+import { normalizeName, normalizeNameKey, toDisplayName } from './lib/normalize';
 import { logActivity, listActivity } from './lib/activity';
-import { enqueueInvitation, queueHealth, getWorkerState } from './lib/queue';
+import { queueHealth, getWorkerState } from './lib/queue';
 import { readSettings } from './lib/settings';
 import { emailConfigStatus, isEmailConfigured } from './lib/mail';
 import { env } from './env';
@@ -110,60 +110,43 @@ export async function readTicket(db: Queryable, token: string): Promise<TicketVi
 
 export interface RegisterInput {
   fullName: string;
-  email: string;
   theme: ThemeId;
   idempotencyKey: string;
   userAgent?: string;
 }
 
 export interface RegisterOutcome {
-  kind: 'issued' | 'replay' | 'duplicate';
+  kind: 'issued' | 'replay';
   registrationId: string;
   token?: string;
   code?: string;
   name: string;
   theme: Theme;
   registeredAt: string;
-  email: string;
-  queued: boolean;
 }
 
 function fingerprint(input: RegisterInput): string {
   return createHash('sha256')
-    .update(`${normalizeNameKey(input.fullName)}|${normalizeEmail(input.email)}|${input.theme}`)
+    .update(`${normalizeNameKey(input.fullName)}|${input.theme}`)
     .digest('hex');
 }
 
-async function loadExisting(
-  db: Queryable,
-  where: { id?: string; email?: string; nameKey?: string },
-): Promise<RegisterOutcome | null> {
-  const params: unknown[] = [];
-  let clause = '';
-  if (where.id) {
-    params.push(where.id);
-    clause = 'r.id = $1';
-  } else {
-    params.push(where.email, where.nameKey);
-    clause = "r.email_normalized = $1 and r.name_normalized = $2 and r.status = 'active'";
-  }
+async function loadExisting(db: Queryable, registrationId: string): Promise<RegisterOutcome | null> {
   const { rows } = await db.query<{
     id: string;
     full_name: string;
-    email: string;
     selected_theme: Theme;
     registered_at: string;
     token_enc: string | null;
     ticket_code: string | null;
-    email_status: EmailStatus;
   }>(
-    `select r.id, r.full_name, r.email, r.selected_theme, r.registered_at,
-            t.token_enc, t.ticket_code, r.email_status
+    `select r.id, r.full_name, r.selected_theme, r.registered_at,
+            t.token_enc, t.ticket_code
        from registrations r
        left join tickets t on t.registration_id = r.id
-      where ${clause}
+      where r.id = $1
       limit 1`,
-    params,
+    [registrationId],
   );
   const row = rows[0];
   if (!row) return null;
@@ -175,8 +158,6 @@ async function loadExisting(
     name: toDisplayName(row.full_name),
     theme: row.selected_theme,
     registeredAt: row.registered_at,
-    email: row.email,
-    queued: row.email_status === 'pending' || row.email_status === 'sent',
   };
 }
 
@@ -191,7 +172,6 @@ async function loadExisting(
  */
 export async function registerStudent(db: Db, input: RegisterInput): Promise<RegisterOutcome> {
   const fullName = toDisplayName(input.fullName);
-  const email = normalizeEmail(input.email);
   const nameKey = normalizeNameKey(input.fullName);
   const print = fingerprint(input);
 
@@ -208,40 +188,22 @@ export async function registerStudent(db: Db, input: RegisterInput): Promise<Reg
         'This request key was already used for different details. Reload the page and try again.',
       );
     }
-    const found = await loadExisting(db, { id: existingRequest.registration_id });
+    const found = await loadExisting(db, existingRequest.registration_id);
     if (found) return found;
-  }
-
-  const duplicate = await loadExisting(db, { email, nameKey });
-  if (duplicate) {
-    await enqueueInvitation(db, {
-      registrationId: duplicate.registrationId,
-      email,
-      reason: 'duplicate_registration',
-    });
-    await logActivity(db, {
-      kind: 'registration.duplicate',
-      registrationId: duplicate.registrationId,
-      message: `Repeated registration attempt for an existing pass; invitation re-queued to ${email}.`,
-    });
-    return { ...duplicate, kind: 'duplicate', token: undefined, code: undefined, queued: true };
   }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       return await db.transaction(async (tx) => {
         const registration = await tx.query<{ id: string; registered_at: string }>(
-          `insert into registrations (full_name, name_normalized, email, email_normalized, selected_theme, user_agent, email_status)
-           values ($1, $2, $3, $4, $5, $6, $7)
+          `insert into registrations (full_name, name_normalized, selected_theme, user_agent, email_status)
+           values ($1, $2, $3, $4, 'disabled')
            returning id, registered_at`,
           [
             normalizeName(input.fullName),
             nameKey,
-            email,
-            email,
             input.theme,
             input.userAgent?.slice(0, 180) ?? null,
-            isEmailConfigured() ? 'pending' : 'disabled',
           ],
         );
         const registrationId = registration.rows[0].id;
@@ -256,7 +218,6 @@ export async function registerStudent(db: Db, input: RegisterInput): Promise<Reg
           'insert into registration_requests (idempotency_key, registration_id, fingerprint) values ($1, $2, $3)',
           [input.idempotencyKey, registrationId, print],
         );
-        await enqueueInvitation(tx, { registrationId, email, reason: 'registration' });
         await logActivity(tx, {
           kind: 'registration.created',
           registrationId,
@@ -271,8 +232,6 @@ export async function registerStudent(db: Db, input: RegisterInput): Promise<Reg
           name: fullName,
           theme: input.theme,
           registeredAt: registration.rows[0].registered_at,
-          email,
-          queued: isEmailConfigured(),
         };
       });
     } catch (error) {
@@ -284,17 +243,8 @@ export async function registerStudent(db: Db, input: RegisterInput): Promise<Reg
         [input.idempotencyKey],
       );
       if (request.rows[0]) {
-        const found = await loadExisting(db, { id: request.rows[0].registration_id });
+        const found = await loadExisting(db, request.rows[0].registration_id);
         if (found) return found;
-      }
-      const found = await loadExisting(db, { email, nameKey });
-      if (found) {
-        await enqueueInvitation(db, {
-          registrationId: found.registrationId,
-          email,
-          reason: 'duplicate_registration',
-        });
-        return { ...found, kind: 'duplicate', token: undefined, code: undefined, queued: true };
       }
       if (attempt === 2) break;
     }
@@ -304,26 +254,6 @@ export async function registerStudent(db: Db, input: RegisterInput): Promise<Reg
     'registration_busy',
     'The gate is busy right now. Your details were not saved — please try again.',
   );
-}
-
-/**
- * Recovery never reveals whether an address exists and never returns a token:
- * it simply queues the existing pass to the address on the registration.
- */
-export async function requestRecovery(db: Queryable, rawEmail: string): Promise<void> {
-  const email = normalizeEmail(rawEmail);
-  const { rows } = await db.query<{ id: string }>(
-    "select id from registrations where email_normalized = $1 and status = 'active'",
-    [email],
-  );
-  for (const row of rows) {
-    await enqueueInvitation(db, { registrationId: row.id, email, reason: 'recovery' });
-    await logActivity(db, {
-      kind: 'recovery.requested',
-      registrationId: row.id,
-      message: 'Invitation re-queued on request.',
-    });
-  }
 }
 
 /* ── Attendees ──────────────────────────────────────────────── */

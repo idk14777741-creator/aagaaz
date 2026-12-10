@@ -9,13 +9,13 @@ const { createApp } = await import('../server/app');
 const { getDb, closeDb } = await import('../server/db');
 const { applyMigrations } = await import('../server/migrate');
 const { hashPassword } = await import('../server/lib/password');
+const { hashToken } = await import('../server/lib/tokens');
 
 const app = createApp();
 const call = makeClient(app);
 
 const unicodeName = 'Ana María 山田 Ñuñez-Okafor';
 let issuedToken = '';
-let issuedId = '';
 
 before(async () => {
   const db = getDb();
@@ -55,17 +55,17 @@ test('public health leaks no infrastructure detail', async () => {
   assert.equal('driver' in response.body, false);
 });
 
-test('registration collects only name, email and theme', async () => {
+test('registration collects only a name and theme', async () => {
   const key = unique('key');
   const response = await call<Record<string, any>>('/api/register', {
-    json: { fullName: unicodeName, email: 'ana@example.com', theme: 'sakura', idempotencyKey: key },
+    json: { fullName: unicodeName, theme: 'sakura', idempotencyKey: key },
   });
   assert.equal(response.status, 200);
   assert.equal(response.body.student.name, unicodeName);
-  assert.equal(response.body.delivery, 'screen');
   assert.ok(response.body.ticket.token.length > 20);
+  assert.equal('email' in response.body, false);
+  assert.equal('delivery' in response.body, false);
   issuedToken = response.body.ticket.token;
-  issuedId = response.body.ticket.code;
 
   const view = await call<Record<string, any>>(`/api/t/${issuedToken}`);
   assert.equal(view.status, 200);
@@ -75,66 +75,92 @@ test('registration collects only name, email and theme', async () => {
   assert.notEqual(view.body.checkedInBy, 'owner@aagaaz.test');
 });
 
-test('invalid email, missing name and unknown theme are rejected', async () => {
-  const badEmail = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Bad Email', email: 'not-an-email', theme: 'sakura', idempotencyKey: unique('k') },
-  });
-  assert.equal(badEmail.status, 422);
-  assert.equal(badEmail.body.error.field, 'email');
+test('no email is written for a new registration', async () => {
+  const rows = await getDb().query<{
+    id: string;
+    email: string | null;
+    email_normalized: string | null;
+    email_status: string;
+  }>(
+    `select r.id, r.email, r.email_normalized, r.email_status
+       from registrations r join tickets t on t.registration_id = r.id
+      where t.token_hash = $1`,
+    [hashToken(issuedToken)],
+  );
+  assert.equal(rows.rows.length, 1);
+  assert.equal(rows.rows[0].email, null);
+  assert.equal(rows.rows[0].email_normalized, null);
+  assert.equal(rows.rows[0].email_status, 'disabled');
 
+  const jobs = await getDb().query<{ count: number }>(
+    'select count(*)::int as count from email_jobs where registration_id = $1',
+    [rows.rows[0].id],
+  );
+  assert.equal(jobs.rows[0].count, 0);
+});
+
+test('missing or short name and unknown theme are rejected', async () => {
   const noName = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'A', email: 'no-name@example.com', theme: 'sakura', idempotencyKey: unique('k') },
+    json: { fullName: 'A', theme: 'sakura', idempotencyKey: unique('k') },
   });
   assert.equal(noName.status, 422);
+  assert.equal(noName.body.error.field, 'fullName');
+
+  const blank = await call<Record<string, any>>('/api/register', {
+    json: { fullName: '   ', theme: 'sakura', idempotencyKey: unique('k') },
+  });
+  assert.equal(blank.status, 422);
+
+  const digits = await call<Record<string, any>>('/api/register', {
+    json: { fullName: '12 34', theme: 'sakura', idempotencyKey: unique('k') },
+  });
+  assert.equal(digits.status, 422);
 
   const theme = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Wrong World', email: 'world@example.com', theme: 'beach', idempotencyKey: unique('k') },
+    json: { fullName: 'Wrong World', theme: 'beach', idempotencyKey: unique('k') },
   });
   assert.equal(theme.status, 422);
+});
+
+test('names with spaces and special characters are accepted', async () => {
+  const name = "D'Souza 山田 O'Brien-Smith";
+  const response = await call<Record<string, any>>('/api/register', {
+    json: { fullName: name, theme: 'midnight', idempotencyKey: unique('special') },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.student.name, name);
+  assert.ok(response.body.ticket.token);
 });
 
 test('same idempotency key replays the same ticket', async () => {
   const key = unique('replay');
   const first = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Replay Person', email: 'replay@example.com', theme: 'midnight', idempotencyKey: key },
+    json: { fullName: 'Replay Person', theme: 'midnight', idempotencyKey: key },
   });
   const second = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Replay Person', email: 'replay@example.com', theme: 'midnight', idempotencyKey: key },
+    json: { fullName: 'Replay Person', theme: 'midnight', idempotencyKey: key },
   });
   assert.equal(first.body.ticket.token, second.body.ticket.token);
   assert.equal(second.body.alreadyRegistered, true);
 
   const conflict = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Different Person', email: 'other@example.com', theme: 'sakura', idempotencyKey: key },
+    json: { fullName: 'Different Person', theme: 'sakura', idempotencyKey: key },
   });
   assert.equal(conflict.status, 409);
   assert.equal(conflict.body.error.code, 'idempotency_conflict');
 });
 
-test('repeated submission without the key sends the pass instead of a second ticket', async () => {
+test('a fresh key after a reload issues a new pass without duplicating by name', async () => {
   const first = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'No Key', email: 'no-key@example.com', theme: 'sakura', idempotencyKey: unique('a') },
+    json: { fullName: 'Same Name', theme: 'sakura', idempotencyKey: unique('a') },
   });
   const again = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'No Key', email: 'no-key@example.com', theme: 'sakura', idempotencyKey: unique('b') },
+    json: { fullName: 'Same Name', theme: 'sakura', idempotencyKey: unique('b') },
   });
+  assert.equal(first.status, 200);
   assert.equal(again.status, 200);
-  assert.equal(again.body.ticket, null);
-  assert.equal(again.body.delivery, 'email');
-  assert.ok(first.body.ticket.token);
-  assert.equal(JSON.stringify(again.body).includes(first.body.ticket.token), false);
-});
-
-test('a different person may share an email address', async () => {
-  const one = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Shared One', email: 'shared@example.com', theme: 'sakura', idempotencyKey: unique('s') },
-  });
-  const two = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Shared Two', email: 'shared@example.com', theme: 'midnight', idempotencyKey: unique('s') },
-  });
-  assert.equal(one.status, 200);
-  assert.equal(two.status, 200);
-  assert.notEqual(one.body.ticket.token, two.body.ticket.token);
+  assert.ok(again.body.ticket.token);
+  assert.notEqual(again.body.ticket.token, first.body.ticket.token);
 });
 
 test('ten simultaneous submissions with one key make exactly one ticket', async () => {
@@ -142,7 +168,7 @@ test('ten simultaneous submissions with one key make exactly one ticket', async 
   const responses = await Promise.all(
     Array.from({ length: 10 }, () =>
       call<Record<string, any>>('/api/register', {
-        json: { fullName: 'Double Click', email: 'double@example.com', theme: 'sakura', idempotencyKey: key },
+        json: { fullName: 'Double Click', theme: 'sakura', idempotencyKey: key },
       }),
     ),
   );
@@ -157,7 +183,6 @@ test('concurrent distinct registrations all succeed with unique passes', async (
       call<Record<string, any>>('/api/register', {
         json: {
           fullName: `Burst Student ${index}`,
-          email: `burst${index}@example.com`,
           theme: index % 2 ? 'midnight' : 'sakura',
           idempotencyKey: unique('burst'),
         },
@@ -169,17 +194,11 @@ test('concurrent distinct registrations all succeed with unique passes', async (
   assert.equal(tickets.size, 20);
 });
 
-test('recovery is generic and never returns a token', async () => {
-  const known = await call<Record<string, any>>('/api/recovery', {
+test('email recovery endpoint is gone', async () => {
+  const response = await call<Record<string, any>>('/api/recovery', {
     json: { email: 'ana@example.com' },
   });
-  const unknown = await call<Record<string, any>>('/api/recovery', {
-    json: { email: 'nobody-at-all@example.com' },
-  });
-  assert.equal(known.status, 200);
-  assert.equal(known.body.message, unknown.body.message);
-  assert.equal(JSON.stringify(known.body).includes('token'), false);
-  assert.equal(JSON.stringify(known.body).includes('ana'), false);
+  assert.equal(response.status, 404);
 });
 
 test('admin endpoints require a session and reject cross-origin writes', async () => {
@@ -210,7 +229,7 @@ test('attendee search and pagination cover the whole dataset', async () => {
   assert.notEqual(second.body.rows[0].id, page.body.rows[0].id);
 
   const search = await call<Record<string, any>>(
-    `/api/admin/attendees?q=${encodeURIComponent('ana@example.com')}`,
+    `/api/admin/attendees?q=${encodeURIComponent('María')}`,
   );
   assert.equal(search.body.total, 1);
 });
@@ -219,7 +238,6 @@ test('CSV export spans the dataset and neutralises formulas', async () => {
   await call('/api/register', {
     json: {
       fullName: '=SUM(1,1) Mallory',
-      email: 'formula@example.com',
       theme: 'midnight',
       idempotencyKey: unique('f'),
     },
@@ -247,11 +265,11 @@ async function fetchCsv(): Promise<string> {
 
 test('ticket revocation blocks admission and can be reversed', async () => {
   const created = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Revoked Person', email: 'revoked@example.com', theme: 'sakura', idempotencyKey: unique('r') },
+    json: { fullName: 'Revoked Person', theme: 'sakura', idempotencyKey: unique('r') },
   });
   const id = created.body.ticket.token;
   const attendee = await call<Record<string, any>>(
-    `/api/admin/attendees?q=${encodeURIComponent('revoked@example.com')}`,
+    `/api/admin/attendees?q=${encodeURIComponent('Revoked Person')}`,
   );
   const row = attendee.body.rows[0];
 
@@ -274,7 +292,7 @@ test('ticket revocation blocks admission and can be reversed', async () => {
 
 test('simultaneous scans admit exactly one person and keep the first record', async () => {
   const created = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Scanned Person', email: 'scanned@example.com', theme: 'midnight', idempotencyKey: unique('sc') },
+    json: { fullName: 'Scanned Person', theme: 'midnight', idempotencyKey: unique('sc') },
   });
   const token = created.body.ticket.token;
   const scans = await Promise.all(
@@ -289,7 +307,7 @@ test('simultaneous scans admit exactly one person and keep the first record', as
   assert.ok(duplicates.every((response) => response.body.checkedInAt));
 
   const attendee = await call<Record<string, any>>(
-    `/api/admin/attendees?q=${encodeURIComponent('scanned@example.com')}`,
+    `/api/admin/attendees?q=${encodeURIComponent('Scanned Person')}`,
   );
   const id = attendee.body.rows[0].id;
 
@@ -315,7 +333,6 @@ test('dashboard metrics reflect real records and no capacity cap', async () => {
   const past = await call<Record<string, any>>('/api/register', {
     json: {
       fullName: 'Past Target',
-      email: 'past-target@example.com',
       theme: 'sakura',
       idempotencyKey: unique('pt'),
     },
@@ -328,7 +345,7 @@ test('registration can be paused and resumed, and the ticket still opens', async
   const pause = await call<Record<string, any>>('/api/admin/registration', { json: { open: false } });
   assert.equal(pause.body.registrationOpen, false);
   const blocked = await call<Record<string, any>>('/api/register', {
-    json: { fullName: 'Paused Person', email: 'paused@example.com', theme: 'sakura', idempotencyKey: unique('p') },
+    json: { fullName: 'Paused Person', theme: 'sakura', idempotencyKey: unique('p') },
   });
   assert.equal(blocked.status, 403);
 

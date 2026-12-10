@@ -7,7 +7,7 @@ temporary external harness.
 npm run typecheck     # client + server TypeScript
 npm test              # 47 functional tests (throwaway PGlite DBs in /tmp)
 npm run build         # typecheck + client build + server bundle
-npm run test:ui       # 28 browser checks + screenshots on a throwaway server
+npm run test:ui       # 31 browser checks + screenshots on a throwaway server
 npm run test:load     # registration/check-in bursts on a throwaway server
 ```
 
@@ -23,14 +23,15 @@ embedded PGlite.
 
 - public config carries no roster and exposes a planning target
 - public health leaks no infrastructure detail
-- registration collects only name, email and theme
-- invalid email, missing name and unknown theme are rejected
+- registration collects only a name and theme
+- no email is written for a new registration
+- missing or short name and unknown theme are rejected
+- names with spaces and special characters are accepted
 - same idempotency key replays the same ticket
-- repeated submission without the key sends the pass instead of a second ticket
-- a different person may share an email address
+- a fresh key after a reload issues a new pass without duplicating by name
 - ten simultaneous submissions with one key make exactly one ticket
 - concurrent distinct registrations all succeed with unique passes
-- recovery is generic and never returns a token
+- email recovery endpoint is gone
 - admin endpoints require a session and reject cross-origin writes
 - attendee search and pagination cover the whole dataset
 - CSV export spans the dataset and neutralises formulas
@@ -41,7 +42,7 @@ embedded PGlite.
 
 `tests/queue.test.ts` — provider stubbed at `fetch`:
 
-- registration writes exactly one job and one ticket
+- registration writes one ticket and no email job
 - a successful send updates the job and the registration
 - failure retries with backoff and exhausts without minting a ticket
 - a resend reuses the job and never creates a second ticket
@@ -50,7 +51,6 @@ embedded PGlite.
 - queue health separates retrying from permanently failed jobs
 - an owner can send a real test message and see the provider result
   (accepted with a message id; a provider failure is reported, not hidden)
-- recovery queues the existing pass, not a new one
 
 `tests/organizers.test.ts`:
 
@@ -100,7 +100,7 @@ removes the directory afterwards. It never reads `.env` or the project database.
 
 ---
 
-## Browser verification (28 checks)
+## Browser verification (31 checks)
 
 ```bash
 npm run test:ui

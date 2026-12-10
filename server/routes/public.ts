@@ -2,15 +2,14 @@ import { Hono, type Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 import { EVENT, THEME_ORDER, THEMES } from '../../shared/event-config';
-import type { PublicConfig, RecoveryResult, RegistrationResult } from '../../shared/types';
+import type { PublicConfig, RegistrationResult } from '../../shared/types';
 import { env } from '../env';
 import { getDb } from '../db';
-import { readTicket, registerStudent, requestRecovery } from '../repo';
+import { readTicket, registerStudent } from '../repo';
 import { isEmailConfigured } from '../lib/mail';
 import { clientKey, rateLimit } from '../lib/rate-limit';
 import { clientIp } from '../lib/http';
 import { readSettings } from '../lib/settings';
-import { normalizeEmail } from '../lib/normalize';
 import { extractToken } from '../lib/tokens';
 import { verifyWebhookSignature } from '../lib/mail';
 
@@ -110,12 +109,6 @@ const registerSchema = z.object({
     .min(2, 'Enter your full name.')
     .max(80, 'That name is too long.')
     .refine((value) => value.replace(/[^\p{L}\p{M}]/gu, '').length >= 2, 'Enter your full name.'),
-  email: z
-    .string()
-    .trim()
-    .min(5, 'Enter your email address.')
-    .max(160, 'That email address is too long.')
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'That email address does not look right.'),
   theme: z.enum(['sakura', 'midnight'], { message: 'Choose a world.' }),
   idempotencyKey: z.string().trim().min(8).max(120).optional(),
 });
@@ -150,7 +143,6 @@ publicRoutes.post('/register', async (c) => {
 
   const issued = await registerStudent(db, {
     fullName: parsed.data.fullName,
-    email: normalizeEmail(parsed.data.email),
     theme: parsed.data.theme,
     idempotencyKey:
       parsed.data.idempotencyKey ??
@@ -167,56 +159,11 @@ publicRoutes.post('/register', async (c) => {
         ? { code: issued.code, token: issued.token, url: passUrl }
         : null,
     student: { name: issued.name, theme: issued.theme, registeredAt: issued.registeredAt },
-    email: {
-      status: issued.kind === 'duplicate' ? 'pending' : issued.queued ? 'pending' : 'disabled',
-      configured: isEmailConfigured(),
-      queued: issued.queued,
-    },
-    delivery: issued.token ? 'screen' : 'email',
-    ...(issued.kind === 'duplicate'
+    ...(issued.kind !== 'issued'
       ? {
-          message:
-            'This name and email already have an AAGAAZ pass. We have queued the existing pass to that address — it will arrive shortly. Nothing has been issued twice.',
+          message: 'This session already issued a pass. Open it below — nothing was issued twice.',
         }
       : {}),
-  };
-  c.header('Cache-Control', 'no-store');
-  return c.json(result);
-});
-
-const recoverySchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(5, 'Enter the email you registered with.')
-    .max(160)
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'That email address does not look right.'),
-});
-
-/**
- * Recovery by email. The response is identical whether or not an address is
- * registered, and never contains a token, a name or a pass link.
- */
-publicRoutes.post('/recovery', async (c) => {
-  const limited = throttle(c, 'recovery', env.recoverRateLimit, 10 * 60_000);
-  if (limited) return limited;
-
-  const body = await c.req.json().catch(() => null);
-  const parsed = recoverySchema.safeParse(body);
-  if (!parsed.success) {
-    return fail(c, 422, 'invalid_input', parsed.error.issues[0]?.message ?? 'Check the address.');
-  }
-
-  try {
-    await requestRecovery(getDb(), parsed.data.email);
-  } catch (error) {
-    console.error('[aagaaz] recovery failed:', error instanceof Error ? error.message : error);
-  }
-
-  const result: RecoveryResult = {
-    ok: true,
-    message:
-      'If that address has an AAGAAZ pass, a link to it is on the way. Check your inbox and spam folder in a few minutes.',
   };
   c.header('Cache-Control', 'no-store');
   return c.json(result);

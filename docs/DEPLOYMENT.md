@@ -271,7 +271,7 @@ Never copy production rows into fixtures.
 
 Changing it invalidates the ability to re-open existing passes from the database
 ciphertext. The QR hash still resolves, so already-issued links keep working;
-re-download and recovery of the link do not.
+re-download of a pass does not.
 
 Correct procedure:
 
@@ -279,8 +279,8 @@ Correct procedure:
 2. If it must change mid-flight, keep the old value available and add a
    dual-read migration that tries the previous key for decryption before
    re-encrypting — do not simply swap the variable.
-3. Rotate in the secret manager, redeploy, then verify one pass page and one
-   recovery email.
+3. Rotate in the secret manager, redeploy, then verify one pass page and its
+   PNG download.
 
 ### Organiser passwords
 

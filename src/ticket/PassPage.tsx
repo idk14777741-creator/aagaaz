@@ -69,7 +69,7 @@ export function PassPage() {
           status: 'invalid',
           message:
             error instanceof ApiError && error.status === 404
-              ? 'This pass does not exist. Check the link, or use “Find my invitation” to have your pass emailed to you.'
+              ? 'This pass does not exist. Check the link you were given.'
               : errorMessage(error),
         });
       });

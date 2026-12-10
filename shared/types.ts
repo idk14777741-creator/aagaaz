@@ -61,15 +61,7 @@ export interface RegistrationResult {
   /** Present whenever the pass may be shown to this browser. */
   ticket: TicketArtifact | null;
   student: StudentPass;
-  email: { status: EmailStatus; configured: boolean; queued: boolean };
-  /** Where the pass went if it could not be displayed. */
-  delivery: 'screen' | 'email';
   message?: string;
-}
-
-export interface RecoveryResult {
-  ok: true;
-  message: string;
 }
 
 export interface TicketView {

@@ -44,7 +44,7 @@
       "name": "sakura artwork QR decodes to the pass URL",
       "ok": true,
       "detail": {
-        "text": "http://127.0.0.1:3105/t/W7fPwongaIpE9Wi83agVla2u8vagfIyq3YbCPxs3ecQ",
+        "text": "http://127.0.0.1:3105/t/olteUrlI0sseEEIEA2aDrpS46Gmg07k2V3MF0MptC_I",
         "width": 413,
         "canvas": {
           "w": 1728,
@@ -56,7 +56,7 @@
       "name": "midnight artwork QR decodes to the pass URL",
       "ok": true,
       "detail": {
-        "text": "http://127.0.0.1:3105/t/8l-zZBtkt6lSAIDXj-koTvjIXH6J8LYiEXyxn4V8QXI",
+        "text": "http://127.0.0.1:3105/t/dNljx56e1BCjD3jf3itdimsT0aGXgKteiKZYmYS1mzA",
         "width": 394,
         "canvas": {
           "w": 1728,
@@ -172,6 +172,26 @@
       }
     },
     {
+      "name": "registration asks for a name only",
+      "ok": true,
+      "detail": {
+        "names": [
+          "fullName"
+        ],
+        "emailInputs": 0
+      }
+    },
+    {
+      "name": "name-only registration reaches a pass with that name",
+      "ok": true,
+      "detail": "End To End Visitor"
+    },
+    {
+      "name": "the invitation downloads as a PNG",
+      "ok": true,
+      "detail": "AAGAAZ-SAKURA-End-To-End-Visitor.png"
+    },
+    {
       "name": "no console errors",
       "ok": true,
       "detail": []
@@ -179,5 +199,5 @@
   ],
   "console": [],
   "target": "http://127.0.0.1:3105",
-  "producedAt": "2026-12-08T23:09:05.745Z"
+  "producedAt": "2026-12-10T17:52:13.634Z"
 }

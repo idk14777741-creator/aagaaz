@@ -123,7 +123,6 @@ function register(name, theme, suffix) {
     method: 'POST',
     body: JSON.stringify({
       fullName: name,
-      email: `ui-${stamp}@example.com`,
       theme,
       idempotencyKey: `ui-${stamp}`,
     }),
@@ -443,6 +442,35 @@ async function capture({ browser, seeded, page }) {
   await page.waitForSelector('form');
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(SHOTS, '27-registration-desktop.png') });
+
+  /* ── name-only registration, end to end ── */
+  const formShape = await page.evaluate(() => ({
+    names: Array.from(document.querySelectorAll('form input')).map((node) => node.getAttribute('name')),
+    emailInputs: document.querySelectorAll('form input[type="email"], form input[name="email"]').length,
+  }));
+  check(
+    'registration asks for a name only',
+    formShape.names.length === 1 && formShape.names[0] === 'fullName' && formShape.emailInputs === 0,
+    formShape,
+  );
+  await page.fill('input[name="fullName"]', 'End To End Visitor');
+  await page.click('button[type="submit"]');
+  await page.waitForURL(/\/t\//, { timeout: 20_000 });
+  await page.waitForSelector('.pass__name');
+  check(
+    'name-only registration reaches a pass with that name',
+    (await page.locator('.pass__name').innerText()).trim() === 'End To End Visitor',
+    await page.locator('.pass__name').innerText(),
+  );
+  await page.waitForSelector('.invite__canvas');
+  const downloadPromise = page.waitForEvent('download', { timeout: 60_000 });
+  await page.getByRole('button', { name: 'Download PNG' }).click();
+  const download = await downloadPromise;
+  check(
+    'the invitation downloads as a PNG',
+    download.suggestedFilename().toLowerCase().endsWith('.png'),
+    download.suggestedFilename(),
+  );
 
   await page.goto(`${BASE}/t/${seeded.sakura.token}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.invite__canvas');

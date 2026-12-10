@@ -64,14 +64,13 @@ were synchronised. Keep one person with the exported CSV and record arrivals on
 paper, then re-enter them with *Check in manually* when the connection returns,
 in the order they arrived.
 
-**If a student cannot find their pass.** Use **Find my invitation** with the
-email they registered with. The response is always generic; if a registration
-exists, the existing pass is queued to that address. It never displays the link
-in the browser and never issues a second ticket.
+**If a student cannot find their pass.** The pass is shown on screen right after
+registration. Tell them to bookmark that address or keep the downloaded PNG or
+PDF. There is no email lookup and no pass is sent by email — do not ask for an
+address.
 
-**If email is down.** Registration and passes still work. Students can download
-from the pass page immediately; the queue retries later. Do not create a second
-registration to “resend”.
+**Email.** Registration does not collect or send email. The pass page and its
+downloads work with no mail provider at all.
 
 ## Email on the night
 
