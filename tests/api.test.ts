@@ -246,7 +246,8 @@ test('CSV export spans the dataset and neutralises formulas', async () => {
   assert.equal(anonymous.status, 401);
 
   const csv = await fetchCsv();
-  assert.ok(csv.startsWith('Name,Email,World'));
+  assert.ok(csv.startsWith('Name,World'));
+  assert.ok(!csv.includes('Email'));
   assert.ok(csv.includes("'=SUM(1,1) Mallory"));
   assert.ok(csv.split('\r\n').filter(Boolean).length > 20);
 });

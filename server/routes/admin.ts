@@ -561,15 +561,12 @@ adminRoutes.get('/export.csv', async (c) => {
       toCsv([
         [
           'Name',
-          'Email',
           'World',
           'Registered At',
           'Pass Code',
           'Ticket Status',
           'Check-in At',
           'Check-in Method',
-          'Email Status',
-          'Email Error',
         ],
       ]) + '\r\n',
     );
@@ -577,15 +574,12 @@ adminRoutes.get('/export.csv', async (c) => {
     await forEachAttendee(getDb(), query, 500, async (row) => {
       buffer.push([
         row.name,
-        row.email,
         row.theme === 'sakura' ? 'Sakura / Kyoto' : 'Midnight Run / Tokyo',
         toIso(row.registeredAt),
         row.ticketCode,
         row.ticketStatus,
         toIso(row.checkedInAt),
         row.checkInMethod ?? '',
-        row.emailStatus,
-        row.emailError ?? '',
       ]);
       if (buffer.length >= 200) {
         const chunk = buffer;

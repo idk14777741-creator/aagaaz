@@ -20,10 +20,10 @@ Start time: **10:30 AM**. No end time is printed, because none is confirmed.
 | **Registration** | Exactly **full name** + the world chosen at the crossing. No email address, no roll number, no roster, no OTP. |
 | **Pass** | Issued immediately and downloadable on the spot. No email is collected or sent. |
 | **Capacity** | **No application-level registration cap.** The 85-person estimate survives only as an editable *planning target* on the dashboard. Organisers can pause and resume registration. |
-| **Email** | Not used for invitations. The organiser console can still send a test message when Resend is configured. |
+| **Email** | Not collected, stored or sent for invitations. The console has no attendee email column, filter, resend or test form. |
 | **Invitations** | Two art-directed posters (Sakura, Midnight Run), personalised, with a high-contrast QR and pass code; PNG, print PDF and a share JPEG. |
 | **Door** | Atomic check-in across any number of organiser devices: exactly one `new`, every other device gets `already checked in`. Corrections are audited, never destructive. |
-| **Console** | Countdown, real totals, registration trend, world split, attendance, email health, activity feed, server-side attendee search/pagination, streamed CSV. Owners also manage individual organiser accounts. |
+| **Console** | Countdown, real totals, registration trend, world split, attendance, activity feed, system status, server-side attendee search/pagination, streamed CSV. Owners also manage individual organiser accounts. |
 | **Ops** | Health endpoint, structured logs without secrets, migrations, backup/restore procedure, secret-rotation notes. |
 
 ---
@@ -140,26 +140,19 @@ races into replays instead of 500s. The email worker claims jobs with
 
 ## Email
 
-`email_jobs` is the queue: one row per registration, with recipient, status
-(`pending` / `processing` / `sent` / `failed`), attempts, last attempt, next
-retry, last error and completion time. The console shows the real states as
-**queued**, **sending**, **accepted by provider**, **retrying** and
-**permanently failed**, plus a separate **delivery confirmed** count from the
-webhook. "Accepted" is never labelled "delivered".
+Registration does not collect email, so the console shows no attendee email
+column, no email filter, no resend action and no email health panel. The CSV
+export has no email columns.
 
-An owner can send one test message to an address they type in the console. It
-reports the provider's actual answer and never queues a pass or mints a ticket.
-API: `POST /api/admin/email/test` (owner session required).
+`email_jobs` and the Resend endpoints remain in the codebase for legacy rows
+and for the owner-only test endpoint `POST /api/admin/email/test`. They are not
+used by new registrations.
 
 - Registration completes whether or not email is configured.
-- Failures retry with exponential backoff to a bounded attempt count.
-- Jobs stuck in `processing` after a worker crash are reclaimed.
-- Resending resets the existing job; it can never create a second ticket.
-- Provider acceptance and confirmed delivery are separate: `sent` means the
-  provider accepted it, and the Resend webhook (when configured) records
+- New registrations write no email and queue no job.
+- Provider acceptance and confirmed delivery stay separate for legacy jobs:
+  `sent` means the provider accepted it, and the Resend webhook records
   `delivered` / `bounced`.
-- The email is a lightweight branded message linking to the pass, not a
-  multi-megabyte attachment.
 
 SPF, DKIM, DMARC and webhook setup: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
@@ -191,9 +184,8 @@ never a screenshot of the page.
 ## Console and scanner
 
 **Command centre** (`/admin`): event identity, countdown, totals, registration
-timeline, world split, checked-in/remaining/attendance, email health with
-retryable failures, sender/webhook status, a test-email action, and an activity
-feed written by real events. Refreshes every 12 seconds while the tab is visible
+timeline, world split, checked-in/remaining/attendance, system status (database,
+public URL, ticket secret), and an activity feed written by real events. Refreshes every 12 seconds while the tab is visible
 and pauses when hidden. Loading, empty and error states are handled.
 
 **Organisers** (`/admin/organizers`, owner only): create an account with email,

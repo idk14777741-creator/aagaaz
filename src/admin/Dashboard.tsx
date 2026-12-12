@@ -181,7 +181,6 @@ export function Dashboard({ organizer }: { organizer: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [target, setTarget] = useState('');
-  const [testTo, setTestTo] = useState('');
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -276,16 +275,11 @@ export function Dashboard({ organizer }: { organizer: string }) {
 
   if (!data) return null;
 
-  const { counts, event, emailQueue, system } = data;
+  const { counts, event, system } = data;
   const total = Math.max(1, counts.registrations);
   const sakuraPct = Math.round((counts.byTheme.sakura / total) * 100);
   const midnightPct = Math.round((counts.byTheme.midnight / total) * 100);
   const days = daysUntil(event.dateISO);
-  const emailTotal = Math.max(
-    1,
-    counts.email.pending + counts.email.sent + counts.email.failed + counts.email.disabled,
-  );
-  const acceptedPct = Math.round((counts.email.sent / emailTotal) * 100);
 
   return (
     <div className="admin__body">
@@ -328,26 +322,6 @@ export function Dashboard({ organizer }: { organizer: string }) {
           type="button"
           className="quick__item"
           onClick={() =>
-            void act('retry', async () => {
-              const result = await api<{ queued: number }>('/api/admin/email/retry', {
-                method: 'POST',
-                json: {},
-              });
-              setNote(`${result.queued} invitation${result.queued === 1 ? '' : 's'} queued again.`);
-              await load(true);
-            })
-          }
-          disabled={busy !== null || !system.emailConfigured}
-        >
-          <span className="quick__label">
-            {busy === 'retry' ? 'Queueing…' : 'Retry failed emails'}
-          </span>
-          <span className="quick__hint">{emailQueue.retryable} retryable</span>
-        </button>
-        <button
-          type="button"
-          className="quick__item"
-          onClick={() =>
             void act('pause', async () => {
               const next = !counts.registrationOpen;
               await api('/api/admin/registration', { method: 'POST', json: { open: next } });
@@ -383,14 +357,6 @@ export function Dashboard({ organizer }: { organizer: string }) {
           <span className="stat__label">Still to arrive</span>
           <span className="stat__value">{pending}</span>
           <span className="stat__note">Registered, not yet at the door</span>
-        </div>
-        <div className="stat">
-          <span className="stat__label">Email accepted</span>
-          <span className="stat__value">{acceptedPct}%</span>
-          <span className="stat__note">
-            Provider accepted {counts.email.sent} · {emailQueue.delivered} delivery confirmed ·{' '}
-            {counts.email.failed} failed
-          </span>
         </div>
       </div>
 
@@ -495,103 +461,11 @@ export function Dashboard({ organizer }: { organizer: string }) {
 
         <div className="panel">
           <div className="panel__head">
-            <span className="panel__title">Email health</span>
-            <span className="mono">{system.emailConfigured ? 'Resend' : 'Not configured'}</span>
+            <span className="panel__title">System</span>
+            <span className="mono">Live configuration</span>
           </div>
           <div className="panel__body">
-            <div className="rows">
-              {(
-                [
-                  ['sent', 'Accepted by provider'],
-                  ['pending', 'Queued'],
-                  ['processing', 'Sending'],
-                  ['retrying', 'Retrying'],
-                  ['failed', 'Permanently failed'],
-                  ['delivered', 'Delivery confirmed'],
-                ] as const
-              ).map(([key, label]) => (
-                <div className="row-line" key={key}>
-                  <span>{label}</span>
-                  <span className="mono">{emailQueue[key]}</span>
-                </div>
-              ))}
-            </div>
-            <div className="hint-row" style={{ marginTop: 16, justifyContent: 'space-between' }}>
-              <span>
-                Oldest queued {emailQueue.oldestPendingAt ? relative(emailQueue.oldestPendingAt) : '—'}
-              </span>
-              <button
-                type="button"
-                className="link"
-                onClick={() =>
-                  void act('queue', async () => {
-                    const result = await api<{ queued: number }>('/api/admin/email/retry', {
-                      method: 'POST',
-                      json: {},
-                    });
-                    setNote(`${result.queued} job${result.queued === 1 ? '' : 's'} re-queued.`);
-                    await load(true);
-                  })
-                }
-                disabled={busy !== null || !system.emailConfigured || emailQueue.retryable === 0}
-              >
-                Retry queued →
-              </button>
-            </div>
-
-            <form
-              className="hint-row"
-              style={{ marginTop: 16, gap: 8 }}
-              onSubmit={(event) => {
-                event.preventDefault();
-                void act('test-email', async () => {
-                  try {
-                    const result = await api<{ accepted: boolean; providerMessageId: string | null }>(
-                      '/api/admin/email/test',
-                      { method: 'POST', json: { to: testTo } },
-                    );
-                    setNote(
-                      `Test message accepted by the provider (${result.providerMessageId}). Delivery is confirmed only by a webhook event.`,
-                    );
-                  } catch (caught) {
-                    setNote(`Test failed: ${errorMessage(caught)}`);
-                  }
-                  await load(true);
-                });
-              }}
-            >
-              <input
-                className="field__input"
-                type="email"
-                placeholder="Send a test email to…"
-                value={testTo}
-                onChange={(event) => setTestTo(event.target.value)}
-                aria-label="Test email recipient"
-                style={{ maxWidth: 240 }}
-                required
-              />
-              <button
-                type="submit"
-                className="btn btn--sm"
-                disabled={busy !== null || !system.emailConfigured || !testTo.trim()}
-              >
-                {busy === 'test-email' ? 'Sending…' : 'Send test'}
-              </button>
-            </form>
-
             <div className="system">
-              <div className="system__row">
-                <span>Sender</span>
-                <b data-tone={system.emailUsingTestSender ? 'warn' : 'ok'}>
-                  {system.emailSender ?? 'missing'}
-                </b>
-              </div>
-              <div className="system__row">
-                <span>Delivery webhook</span>
-                <b data-tone={system.emailWebhookConfigured ? 'ok' : 'warn'}>
-                  {system.emailWebhookConfigured ? 'configured' : 'not configured'}
-                </b>
-              </div>
               <div className="system__row">
                 <span>Database</span>
                 <b data-tone={system.database.durable ? 'ok' : 'warn'}>
@@ -611,15 +485,6 @@ export function Dashboard({ organizer }: { organizer: string }) {
                   {system.ticketSecretConfigured ? 'configured' : 'missing'}
                 </b>
               </div>
-              <div className="system__row">
-                <span>Email worker</span>
-                <b data-tone={system.worker.running ? 'ok' : 'warn'}>
-                  {system.worker.running ? 'running' : 'stopped'}
-                </b>
-              </div>
-              {system.worker.lastError && (
-                <div className="system__error">{system.worker.lastError}</div>
-              )}
             </div>
           </div>
         </div>
@@ -698,7 +563,7 @@ export function Dashboard({ organizer }: { organizer: string }) {
           {data.activity.length === 0 ? (
             <div className="empty">
               <strong>Nothing has happened yet</strong>
-              <span>The feed records registrations, email results, check-ins and admin actions.</span>
+              <span>The feed records registrations, check-ins and admin actions.</span>
             </div>
           ) : (
             <ol className="activity">

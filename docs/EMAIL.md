@@ -64,14 +64,15 @@ unsigned request.
 
 ## 4. Test before the event
 
-1. Sign in as an owner.
-2. **Command centre → Email health**.
-3. Type a real inbox in **Send a test email to…** and press **Send test**.
-4. The console reports the provider's actual answer:
+Registration no longer collects email, so the console no longer shows email
+health, resend or a test form. These steps apply to the owner-only API only:
+
+1. Sign in as an owner and keep the session cookie.
+2. `POST /api/admin/email/test` with `{"to":"you@example.com"}`.
+3. The endpoint reports the provider's actual answer:
    - `accepted` with a message id means Resend took the request.
    - a failure shows the provider status and message.
-5. Confirm the message arrives in the inbox, then repeat with one real
-   registration and open the pass link from the email.
+4. Confirm the message arrives in the inbox.
 
 The test action is owner-only, rate-limited (5 per 10 minutes) and never creates
 a ticket or pass link.

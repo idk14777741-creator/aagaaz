@@ -44,7 +44,7 @@
       "name": "sakura artwork QR decodes to the pass URL",
       "ok": true,
       "detail": {
-        "text": "http://127.0.0.1:3105/t/olteUrlI0sseEEIEA2aDrpS46Gmg07k2V3MF0MptC_I",
+        "text": "http://127.0.0.1:3105/t/df2OQjfFQo1X8hC3gX4M8n6VITkwDOGnpEesHQkJFIY",
         "width": 413,
         "canvas": {
           "w": 1728,
@@ -56,7 +56,7 @@
       "name": "midnight artwork QR decodes to the pass URL",
       "ok": true,
       "detail": {
-        "text": "http://127.0.0.1:3105/t/dNljx56e1BCjD3jf3itdimsT0aGXgKteiKZYmYS1mzA",
+        "text": "http://127.0.0.1:3105/t/-kRfE73vSCBJAAD62yO8s8ONB45AZNiNXtSfu-cteIc",
         "width": 394,
         "canvas": {
           "w": 1728,
@@ -80,8 +80,7 @@
       "detail": [
         "32",
         "0",
-        "32",
-        "0%"
+        "32"
       ]
     },
     {
@@ -117,15 +116,7 @@
       "ok": true
     },
     {
-      "name": "email test form is present",
-      "ok": true
-    },
-    {
-      "name": "test email is disabled while email is not configured",
-      "ok": true
-    },
-    {
-      "name": "console shows the real email configuration status",
+      "name": "console has no email health panel or test-email form",
       "ok": true
     },
     {
@@ -135,6 +126,21 @@
         "pager": "25 of 32 shown← Previous1 / 2Next →",
         "rows": 25
       }
+    },
+    {
+      "name": "attendee table has no email columns",
+      "ok": true,
+      "detail": [
+        "Student",
+        "World",
+        "Registered",
+        "Check-in",
+        "Pass"
+      ]
+    },
+    {
+      "name": "attendee toolbar has no email filter",
+      "ok": true
     },
     {
       "name": "phone has no horizontal overflow",
@@ -199,5 +205,5 @@
   ],
   "console": [],
   "target": "http://127.0.0.1:3105",
-  "producedAt": "2026-12-10T17:52:13.634Z"
+  "producedAt": "2026-12-12T23:02:10.527Z"
 }

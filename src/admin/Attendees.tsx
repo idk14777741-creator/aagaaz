@@ -3,21 +3,13 @@ import type { Attendee, AttendeePage, AttendeeSort, CheckInResult } from '../../
 import { api, errorMessage } from '../lib/api';
 import { formatDateTime, themeLabel } from '../lib/format';
 
-const EMAIL_LABEL: Record<string, string> = {
-  sent: 'Sent',
-  failed: 'Failed',
-  pending: 'Queued',
-  disabled: 'Not configured',
-};
-
-type ActionKind = 'checkin' | 'correct' | 'revoke' | 'restore' | 'resend';
+type ActionKind = 'checkin' | 'correct' | 'revoke' | 'restore';
 
 export function Attendees() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [theme, setTheme] = useState('all');
   const [status, setStatus] = useState('all');
-  const [email, setEmail] = useState('all');
   const [sort, setSort] = useState<AttendeeSort>('registered_desc');
   const [page, setPage] = useState(1);
   const [data, setData] = useState<AttendeePage | null>(null);
@@ -41,13 +33,12 @@ export function Attendees() {
 
   useEffect(() => {
     setPage(1);
-  }, [theme, status, email, sort]);
+  }, [theme, status, sort]);
 
   const query = new URLSearchParams({
     q: debounced,
     theme,
     status,
-    email,
     sort,
     page: String(page),
     pageSize: '25',
@@ -110,14 +101,6 @@ export function Attendees() {
         });
         setActionNote(kind === 'revoke' ? 'Ticket revoked.' : 'Ticket restored.');
         setSelected(null);
-      } else {
-        const result = await api<{ queued: number }>('/api/admin/email/retry', {
-          method: 'POST',
-          json: { registrationId: selected.id, force: true },
-        });
-        setActionNote(
-          result.queued > 0 ? 'Invitation queued again.' : 'The invitation is already being sent.',
-        );
       }
       refresh();
     } catch (caught) {
@@ -156,7 +139,7 @@ export function Attendees() {
           <input
             className="input input--search"
             type="search"
-            placeholder="Search name, email or pass code"
+            placeholder="Search name or pass code"
             value={q}
             onChange={(event) => setQ(event.target.value)}
             aria-label="Search attendees"
@@ -171,13 +154,6 @@ export function Attendees() {
             <option value="pending">Not checked in</option>
             <option value="checked_in">Checked in</option>
             <option value="revoked">Revoked tickets</option>
-          </select>
-          <select className="select" value={email} onChange={(event) => setEmail(event.target.value)} aria-label="Filter by email status">
-            <option value="all">Any email</option>
-            <option value="sent">Email sent</option>
-            <option value="failed">Email failed</option>
-            <option value="pending">Email queued</option>
-            <option value="disabled">Not configured</option>
           </select>
           <select className="select" value={sort} onChange={(event) => setSort(event.target.value as AttendeeSort)} aria-label="Sort">
             <option value="registered_desc">Newest first</option>
@@ -203,7 +179,7 @@ export function Attendees() {
           <div className="empty">
             <strong>{data && data.total === 0 ? 'No registrations match' : 'Nothing here yet'}</strong>
             <span>
-              {debounced || theme !== 'all' || status !== 'all' || email !== 'all'
+              {debounced || theme !== 'all' || status !== 'all'
                 ? 'Try clearing the filters.'
                 : 'Attendees appear as soon as students register.'}
             </span>
@@ -214,12 +190,10 @@ export function Attendees() {
               <thead>
                 <tr>
                   <th>Student</th>
-                  <th>Email</th>
                   <th>World</th>
                   <th>Registered</th>
                   <th>Check-in</th>
                   <th>Pass</th>
-                  <th>Email</th>
                 </tr>
               </thead>
               <tbody>
@@ -236,7 +210,6 @@ export function Attendees() {
                     <td>
                       <span className="t-name">{row.name}</span>
                     </td>
-                    <td className="t-email">{row.email}</td>
                     <td>{themeLabel(row.theme)}</td>
                     <td>{formatDateTime(row.registeredAt)}</td>
                     <td>
@@ -252,11 +225,6 @@ export function Attendees() {
                       ) : (
                         <span className="t-roll">{row.ticketCode}</span>
                       )}
-                    </td>
-                    <td>
-                      <span className={`tag tag--${row.emailStatus}`}>
-                        {EMAIL_LABEL[row.emailStatus] ?? row.emailStatus}
-                      </span>
                     </td>
                   </tr>
                 ))}
@@ -307,9 +275,6 @@ export function Attendees() {
               <span className="kicker">Pass record</span>
               <h2 id="attendee-title">{selected.name}</h2>
               <div className="hint-row">
-                <span className={`tag tag--${selected.emailStatus}`}>
-                  {EMAIL_LABEL[selected.emailStatus] ?? selected.emailStatus}
-                </span>
                 {selected.ticketStatus === 'void' ? (
                   <span className="tag tag--void">Ticket revoked</span>
                 ) : selected.checkedInAt ? (
@@ -322,8 +287,6 @@ export function Attendees() {
 
             <div className="detail">
               <dl className="detail__grid">
-                <dt>Email</dt>
-                <dd>{selected.email}</dd>
                 <dt>World</dt>
                 <dd>{themeLabel(selected.theme)}</dd>
                 <dt>Registered</dt>
@@ -340,12 +303,6 @@ export function Attendees() {
                       }`
                     : 'Not yet'}
                 </dd>
-                {selected.emailError && (
-                  <>
-                    <dt>Mail error</dt>
-                    <dd style={{ color: 'var(--danger)', fontSize: 11 }}>{selected.emailError}</dd>
-                  </>
-                )}
               </dl>
 
               {actionError && (
@@ -368,14 +325,6 @@ export function Attendees() {
                 >
                   {busy && action === 'checkin' ? <span className="spinner" /> : null}
                   {selected.checkedInAt ? 'Already inside' : 'Check in manually'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => void run('resend')}
-                  disabled={busy}
-                >
-                  Resend email
                 </button>
               </div>
 

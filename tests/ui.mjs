@@ -333,25 +333,19 @@ async function capture({ browser, seeded, page }) {
   );
   await staffContext.close();
 
-  /* ── email configuration and test form ── */
+  /* ── the console no longer shows attendee email ── */
   await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.command__head');
   await page.waitForTimeout(500);
-  const testInput = page.locator('input[aria-label="Test email recipient"]');
-  const testButton = page.getByRole('button', { name: 'Send test' });
+  const consoleText = await page.locator('.admin__body').innerText();
   check(
-    'email test form is present',
-    (await testInput.count()) === 1 && (await testButton.count()) === 1,
+    'console has no email health panel or test-email form',
+    (await page.locator('.panel', { hasText: 'Email health' }).count()) === 0 &&
+      (await page.locator('input[aria-label="Test email recipient"]').count()) === 0 &&
+      !consoleText.includes('Retry failed emails') &&
+      !consoleText.includes('Email accepted'),
   );
-  check('test email is disabled while email is not configured', await testButton.isDisabled());
-  const emailPanel = await page.locator('.panel', { hasText: 'Email health' }).innerText();
-  check(
-    'console shows the real email configuration status',
-    emailPanel.includes('Not configured') &&
-      emailPanel.includes('Sender') &&
-      emailPanel.includes('Delivery webhook'),
-  );
-  await page.screenshot({ path: path.join(SHOTS, '35-email-test.png'), fullPage: true });
+  await page.screenshot({ path: path.join(SHOTS, '35-console-no-email.png'), fullPage: true });
 
   await page.goto(`${BASE}/admin/attendees`, { waitUntil: 'networkidle' });
   await page.waitForSelector('table.data tbody tr');
@@ -364,6 +358,16 @@ async function capture({ browser, seeded, page }) {
     'attendees page paginates the full dataset',
     table.rows === 25 && table.pager?.includes(`of ${seeded.total}`),
     table,
+  );
+  const headers = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('table.data thead th')).map((node) =>
+      node.textContent?.trim(),
+    ),
+  );
+  check('attendee table has no email columns', !headers.includes('Email'), headers);
+  check(
+    'attendee toolbar has no email filter',
+    (await page.locator('select[aria-label="Filter by email status"]').count()) === 0,
   );
 
   /* ── phone deck ── */

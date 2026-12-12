@@ -4,14 +4,13 @@
 
 - [ ] `npm run typecheck`, `npm test`, `npm run build` pass on the deployed commit.
 - [ ] The site loads over **HTTPS**; `/api/health` returns `{"ok":true}`.
-- [ ] `/api/admin/health` (signed in) shows database ok, email configured, queue
-      processing, public URL and ticket configuration set.
+- [ ] `/api/admin/health` (signed in) shows database ok, public URL and ticket
+      configuration set.
 - [ ] Database is the real Postgres — the startup log must not say “embedded”.
 - [ ] Every organiser signs in with **their own email and password**. Do not
       share one account. Sessions last 12 hours.
 - [ ] As owner, open **Organisers** and confirm each door volunteer has an active
       `staff` account. Deactivate anyone who has left.
-- [ ] Send one test email to a real inbox and confirm it arrives.
 - [ ] Open the site once to wake a sleeping free-tier host.
 - [ ] Scan one real pass end to end: `Entry recorded`. Then correct it from
       Attendees so the student is not pre-checked-in.
@@ -21,11 +20,9 @@
 
 ## Registration policy on the night
 
-- Students need only their **name and email**. There is no roster to check.
-- If someone registered twice with the same name and email, the system replayed
-  the first pass and queued it again — nothing was duplicated.
-- If two different people share a mailbox, both get their own pass. That is
-  intentional.
+- Students need only their **name**. There is no roster to check.
+- If someone registers twice, a second pass can be issued for the same name.
+  Nothing is blocked, because two visitors can share a name.
 - To stop registration (not because of a number, only for an operational
   reason): **Console → Pause registration**. Resume the same way. The 85-person
   planning target never blocks anyone.
@@ -74,12 +71,8 @@ downloads work with no mail provider at all.
 
 ## Email on the night
 
-- Watch **Console → email health**: queued, sending, accepted by provider,
-  retrying, permanently failed, delivery confirmed. "Accepted" is not
-  "delivered"; only the webhook confirms delivery.
-- **Retry failed** re-queues the failed jobs. It never mints a ticket.
-- A large pending count with a configured provider usually means the key or the
-  domain is wrong; check `/api/admin/health`, fix, then retry.
+The console no longer shows attendee email, and no pass is sent by email. The
+legacy email endpoints stay for old records only — do not use them at the door.
 
 ## After the event
 
@@ -99,6 +92,4 @@ downloads work with no mail provider at all.
 | Console | `https://your-domain/admin` |
 | Health | `https://your-domain/api/health` |
 | Add an organiser | Console → Organisers, or `npm run organizer:add -- email "12+ character password" staff` |
-| Test email | Console → Email health → Send test |
 | Pause registration | Console → Pause, or `REGISTRATION_OPEN=false` |
-| Retry email | Console → Retry failed |

@@ -136,9 +136,9 @@ automatically when missing. Results below are from the committed script.
 | Staff account can be reactivated | Pass |
 | Password reset is reported and no password is shown | Pass |
 | Staff does not see the Organisers tab | Pass (new session) |
-| Email test form is present | Pass |
-| Test email is disabled while email is not configured | Pass |
-| Console shows the real email configuration status | Pass (sender, webhook, not configured) |
+| Console has no email health panel or test-email form | Pass |
+| Attendee table has no email column | Pass |
+| Attendee toolbar has no email filter | Pass |
 | Attendees page paginates (`25 of 32 shown`, page 1/2) | Pass |
 | Phone has no horizontal overflow | Pass |
 | Off-screen slide controls are not focusable | Pass (0 focusable in the `aria-hidden` slide) |

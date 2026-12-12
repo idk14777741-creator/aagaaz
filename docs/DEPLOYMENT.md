@@ -177,13 +177,10 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
    `email.bounced` and `email.complained`, and set `RESEND_WEBHOOK_SECRET` to the
    signing secret. The endpoint verifies the Svix signature and refuses
    unsigned or stale requests.
-6. Sign in as an owner and use **Command centre → Send test email** with a real
-   inbox. Provider acceptance is reported honestly; delivery needs the webhook.
-
-Without a key, registration still issues passes and the console shows email as
-**not configured**, never as sent. The queue keeps every job pending; after
-configuration, **Attendees → Retry failed / Resend** delivers the backlog using
-the existing passes.
+6. Registration no longer collects email, so the console has no email surface.
+   The owner-only endpoint `POST /api/admin/email/test` still sends a test
+   message for legacy checks; provider acceptance is reported honestly and
+   delivery needs the webhook.
 
 Provider acceptance (`sent`) is not confirmation of delivery. Only webhook events
 set `delivered` / `bounced`.
@@ -313,8 +310,7 @@ Rotate in the provider, update the secret manager, redeploy, then check
   queue failures, check-in conflicts, database errors, security events. They
   never include passwords, private tokens or full pass URLs.
 - Uptime check: poll `/api/health` every minute from an external monitor.
-- Watch on the day: dashboard email health (pending/failed), activity feed, and
-  queue age.
+- Watch on the day: the activity feed, check-in totals and `/api/health`.
 
 ---
 
